@@ -1,38 +1,16 @@
-# Tasks: Kaoutar (nimbus-insights)
+# Tasks
 
-The task split for the project, from the plan's 5-week schedule.
+Tasks are tracked as GitHub issues, with milestones Week 1–5:
 
-- Aya's tasks and the **shared** ones are GitHub issues in [nimbus-station](https://github.com/Aya04LA/nimbus-station/issues), labelled `aya` or `together`, with milestones Week 1–5.
-- Kaoutar's are below. Once this repo is on GitHub, turn each one into an issue here with the same labels and milestones, so the work is tracked and credited in this repo.
+- **Kaoutar (this repo):** [issues](https://github.com/K40ut4r/nimbus-insights/issues), labelled by area (`backend`, `ml`, `dashboard`, `deploy`, `measure`, `docs`). Issues labelled `handoff` touch the station.
+- **Aya (station):** [nimbus-station issues](https://github.com/Aya04LA/nimbus-station/issues?q=label%3Aaya)
+- **Together:** [shared issues](https://github.com/Aya04LA/nimbus-station/issues?q=label%3Atogether), assigned to both of us.
 
-## Week 1: data flowing
-- [ ] Mosquitto on the Pi with auth + ACL (one user per station, limited to `nimbus/<station>/#`)
-- [ ] Ingest: MQTT → contract validation → SQLite, fed by `nimbus/simulator.py --mqtt`
-- [ ] Download Open-Meteo history (Historical Weather + Historical Forecast APIs) for the station's location
-- [ ] 🤝 Real logging starts: the station publishes to the Pi ([nimbus-station#6](https://github.com/Aya04LA/nimbus-station/issues/6))
-
-## Week 2: API + first models
-- [ ] Open-Meteo fetcher with a cache (at most 1 call / 15 min)
-- [ ] FastAPI `/now` and `/history` (read-only)
-- [ ] Persistence and Ridge baselines for the 1–3 h temperature/pressure forecast
-- [ ] 🤝 Integration test: real station → Pi → API ([nimbus-station#9](https://github.com/Aya04LA/nimbus-station/issues/9))
-
-## Week 3: dashboard + rain model
-- [ ] Rate limiting and health checks on the API
-- [ ] Dashboard v1 (load the `apple-design` guidelines first)
-- [ ] Rain classifier (logistic regression / random forest) vs the Zambretti baseline: precision, recall, F1, confusion matrix
-- [ ] Export `edge_model.h` in the format in [nimbus-station/firmware/README.md](https://github.com/Aya04LA/nimbus-station/blob/main/firmware/README.md#edge_modelh-format-the-handoff-from-nimbus-insights)
-- [ ] 🤝 Hand off `edge_model.h` v1 ([nimbus-station#14](https://github.com/Aya04LA/nimbus-station/issues/14))
-
-## Week 4: real data + deploy
-- [ ] Dashboard v2: forecast report card, station health
-- [ ] API bias correction + gradient boosting on real station data
-- [ ] Public deploy: GitHub Pages replay + Cloudflare Tunnel for live data
-- [ ] Load test the API and put the **measured** numbers in the README
-- [ ] 🤝 `config` topic end to end ([nimbus-station#18](https://github.com/Aya04LA/nimbus-station/issues/18))
-
-## Week 5: results + demo
-- [ ] Final metrics and confusion matrices on real data
-- [ ] Replay mode for the demo
-- [ ] README final: architecture, tradeoffs, real results
-- [ ] 🤝 Report, slides and demo rehearsal ([nimbus-station#20](https://github.com/Aya04LA/nimbus-station/issues/20))
+## Week by week
+| Week | Kaoutar | Together |
+|---|---|---|
+| 1 | [#1](https://github.com/K40ut4r/nimbus-insights/issues/1) Mosquitto + ACL · [#2](https://github.com/K40ut4r/nimbus-insights/issues/2) ingest → SQLite · [#3](https://github.com/K40ut4r/nimbus-insights/issues/3) Open-Meteo history | [station#6](https://github.com/Aya04LA/nimbus-station/issues/6) real logging starts |
+| 2 | [#4](https://github.com/K40ut4r/nimbus-insights/issues/4) Open-Meteo cache · [#5](https://github.com/K40ut4r/nimbus-insights/issues/5) API `/now` `/history` · [#6](https://github.com/K40ut4r/nimbus-insights/issues/6) baselines | [station#9](https://github.com/Aya04LA/nimbus-station/issues/9) integration test |
+| 3 | [#7](https://github.com/K40ut4r/nimbus-insights/issues/7) rate limit + health · [#8](https://github.com/K40ut4r/nimbus-insights/issues/8) dashboard v1 · [#9](https://github.com/K40ut4r/nimbus-insights/issues/9) rain classifier · [#10](https://github.com/K40ut4r/nimbus-insights/issues/10) export `edge_model.h` | [station#14](https://github.com/Aya04LA/nimbus-station/issues/14) `edge_model.h` handoff |
+| 4 | [#11](https://github.com/K40ut4r/nimbus-insights/issues/11) dashboard v2 · [#12](https://github.com/K40ut4r/nimbus-insights/issues/12) boosting · [#13](https://github.com/K40ut4r/nimbus-insights/issues/13) public deploy · [#14](https://github.com/K40ut4r/nimbus-insights/issues/14) load test · [#15](https://github.com/K40ut4r/nimbus-insights/issues/15) publish `config` | [station#18](https://github.com/Aya04LA/nimbus-station/issues/18) `config` end to end |
+| 5 | [#16](https://github.com/K40ut4r/nimbus-insights/issues/16) final metrics + replay · [#17](https://github.com/K40ut4r/nimbus-insights/issues/17) README final | [station#20](https://github.com/Aya04LA/nimbus-station/issues/20) report, slides, demo |
