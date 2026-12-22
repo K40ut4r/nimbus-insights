@@ -50,6 +50,23 @@ python -m nimbus.simulator --mqtt localhost --speed 60      # live feed for the 
 ### 📜 Contract-validated ingest
 Every MQTT message is checked against [`contract/nimbus-contract.json`](contract/), the interface shared with nimbus-station. Messages are checked for types, physical ranges, enums and NaN. Invalid messages are counted and logged, never stored silently. CI fails if this copy of the contract drifts from Aya's.
 
+### 🕰️ Years of history to train on
+[`nimbus/history.py`](nimbus/history.py) downloads hourly temperature, humidity, surface pressure and rain for the station's coordinates, from two [Open-Meteo](https://open-meteo.com/) APIs:
+
+| Source | What it is | Used as |
+|---|---|---|
+| `archive` | ERA5 reanalysis (weather models corrected with observations) | what happened |
+| `forecast` | the first hours of every archived model run, stitched together | what the public forecast said |
+
+```bash
+python -m nimbus.history --lat 33.5731 --lon -7.5898    # 2022 to 7 days ago, into data/openmeteo/
+```
+There is one CSV per source and year. Years already on disk are never downloaded again, and `load()` / `load_pairs()` read the files without touching the network. A first run for Casablanca took 10 requests and gave **43,440 hours with both sources and no gaps** (1 January 2022 to 15 December 2026).
+
+**A trap we avoided:** left on its default, the archive uses the same weather model as the archived forecasts until mid-November 2022. For our location the two temperature series were *identical*, which would have made the public forecast look perfect. The archive is therefore pinned to ERA5. Against it, the forecast's mean absolute temperature error is 1.07 °C over the whole period.
+
+**Limits:** ERA5 describes a grid cell several kilometres wide, not our roof. It's good for pre-training; the final "do we beat the forecast?" score has to come from the station's own readings.
+
 ### 📊 Dashboard + public API (in progress)
 - A weather-app-style dashboard: now, next 3 h (*our model vs Open-Meteo vs what actually happened*), a model report card, and station health.
 - A read-only, rate-limited FastAPI on the Raspberry Pi.
@@ -65,8 +82,9 @@ Every MQTT message is checked against [`contract/nimbus-contract.json`](contract
 | ✅ | Pi gateway: Mosquitto (no anonymous access, per-station ACL) → ingest → SQLite |
 | ✅ | Open-Meteo fetcher, at most one call per 15 min, every fetch stored for scoring |
 | ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/stations`, `/health` |
-| ✅ | 64 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, broker ACL |
-| 🔜 | Historical download for pre-training; models 1–3 + report card; `edge_model.h` export |
+| ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
+| ✅ | 82 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, broker ACL |
+| 🔜 | Models 1–3 + report card; `edge_model.h` export |
 | 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
 
@@ -118,11 +136,13 @@ python -m nimbus.simulator --mqtt localhost --speed 60   # optional: fake statio
 ## Repo map
 ```
 contract/   shared interface with nimbus-station
-nimbus/     contract · simulator · preview · db · ingest · openmeteo · api (ml coming)
+nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · api (ml coming)
 gateway/    Mosquitto config, ACL, user script
-tests/      contract, simulator, ingest, API, forecast cache, ACL
+tests/      contract, simulator, ingest, API, forecast cache, history, ACL
 docs/       project plan, charts
 ```
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Contains modified Copernicus Climate Change Service information (ERA5).
 
 ---
 Part of **Nimbus**, a two-person project:
