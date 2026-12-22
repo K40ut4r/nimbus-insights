@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+      - name: Simulated dataset + preview chart
+        run: |
+          python -m nimbus.simulator --days 14 --csv sim-14d.csv
+          python -m nimbus.simulator --days 3 --svg simulated-3-days.svg
+      - uses: actions/upload-artifact@v4
+        with: { name: simulated-data, path: "sim-14d.csv\nsimulated-3-days.svg" }
+
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Contract matches nimbus-station (Aya's repo)
+        run: |
+          url=https://raw.githubusercontent.com/Aya04LA/nimbus-station/main/contract/nimbus-contract.json
+          if curl -fsSL "$url" -o /tmp/theirs.json; then
+            diff -u contract/nimbus-contract.json /tmp/theirs.json && echo "contracts are identical"
+          else
+            echo "::warning::could not fetch nimbus-station contract (repo private or not created yet)"
+          fi

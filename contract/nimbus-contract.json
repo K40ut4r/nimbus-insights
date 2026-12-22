@@ -1,0 +1,45 @@
+{
+  "name": "nimbus-contract",
+  "version": "1.0.0",
+  "description": "The interface between the Nimbus station (nimbus-station, Aya) and the Nimbus server (nimbus-insights, Kaoutar). An identical copy lives in both repos; CI in each repo checks the other copy for drift.",
+  "station_id": { "pattern": "^[a-z0-9-]{3,32}$", "example": "node1" },
+  "topics": {
+    "telemetry": { "topic": "nimbus/{station}/telemetry", "from": "station", "qos": 1, "retain": false, "payload": "telemetry" },
+    "status":    { "topic": "nimbus/{station}/status",    "from": "station", "qos": 1, "retain": true,  "payload": "status", "note": "'offline' is sent by the broker as the MQTT Last Will" },
+    "alert":     { "topic": "nimbus/{station}/alert",     "from": "both",    "qos": 1, "retain": false, "payload": "alert" },
+    "config":    { "topic": "nimbus/{station}/config",    "from": "server",  "qos": 1, "retain": true,  "payload": "config" }
+  },
+  "payloads": {
+    "telemetry": {
+      "ts":       { "type": "integer", "unit": "unix seconds (UTC, from NTP)", "min": 1700000000, "required": true },
+      "seq":      { "type": "integer", "unit": "counter, +1 per message; resets on reboot", "min": 0, "required": true },
+      "t":        { "type": "number",  "unit": "degC (DHT22, in the radiation shield)", "min": -40, "max": 60, "required": true },
+      "h":        { "type": "number",  "unit": "% relative humidity", "min": 0, "max": 100, "required": true },
+      "p":        { "type": "number",  "unit": "hPa, STATION pressure (not reduced to sea level)", "min": 870, "max": 1085, "required": true },
+      "t_bmp":    { "type": "number",  "unit": "degC (BMP280, cross-check)", "min": -40, "max": 85, "required": false },
+      "light":    { "type": "number",  "unit": "0..1 normalised LDR reading (1 = bright)", "min": 0, "max": 1, "required": true },
+      "rain_a":   { "type": "number",  "unit": "0..1 normalised rain plate reading (1 = soaked)", "min": 0, "max": 1, "required": true },
+      "rain_wet": { "type": "boolean", "unit": "comparator output (DO pin)", "required": true },
+      "vbat":     { "type": "number",  "unit": "volts; omitted when running on USB", "min": 0, "max": 5, "required": false },
+      "rssi":     { "type": "integer", "unit": "dBm", "min": -120, "max": 0, "required": true },
+      "fw":       { "type": "string",  "unit": "firmware semver", "pattern": "^\\d+\\.\\d+\\.\\d+$", "required": true },
+      "mode":     { "type": "string",  "enum": ["always_on", "battery"], "required": true }
+    },
+    "status": { "_text": { "type": "string", "enum": ["online", "offline"] } },
+    "alert": {
+      "ts":     { "type": "integer", "min": 1700000000, "required": true },
+      "type":   { "type": "string", "enum": ["rain_now", "rain_forecast", "sensor_fault"], "required": true },
+      "p":      { "type": "number", "unit": "probability", "min": 0, "max": 1, "required": false },
+      "source": { "type": "string", "enum": ["edge", "server"], "required": true },
+      "detail": { "type": "string", "required": false }
+    },
+    "config": {
+      "interval_s": { "type": "integer", "unit": "seconds between measurements", "min": 60, "max": 3600, "required": false },
+      "edge_model": { "type": "string",  "unit": "version of the on-device rain model the server expects", "pattern": "^\\d+\\.\\d+\\.\\d+$", "required": false }
+    }
+  },
+  "example": {
+    "topic": "nimbus/node1/telemetry",
+    "payload": { "ts": 1798000000, "seq": 42, "t": 14.6, "h": 71.2, "p": 1003.4, "t_bmp": 15.1, "light": 0.63, "rain_a": 0.02, "rain_wet": false, "rssi": -61, "fw": "1.0.0", "mode": "always_on" }
+  }
+}
