@@ -8,8 +8,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12', cache: pip }
       - run: pip install -e ".[dev]"
       - run: ruff check .
@@ -19,13 +19,13 @@ jobs:
         run: |
           python -m nimbus.simulator --days 14 --csv sim-14d.csv
           python -m nimbus.simulator --days 3 --svg simulated-3-days.svg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: simulated-data, path: "sim-14d.csv\nsimulated-3-days.svg" }
 
   contract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Contract matches nimbus-station (Aya's repo)
         run: |
           url=https://raw.githubusercontent.com/Aya04LA/nimbus-station/main/contract/nimbus-contract.json
