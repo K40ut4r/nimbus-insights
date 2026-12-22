@@ -62,11 +62,42 @@ Every MQTT message is checked against [`contract/nimbus-contract.json`](contract
 | ✅ | Contract validator (stdlib only) with 15 tests |
 | ✅ | Station simulator with physics tests: pressure falls before rain, warm afternoons, dark nights |
 | ✅ | CI: lint, format, tests, contract drift check against nimbus-station |
-| 🔜 | Pi gateway: Mosquitto (auth + per-station ACL) → ingest → SQLite |
-| 🔜 | Open-Meteo fetcher (cached, rate-limited) + historical download for pre-training |
-| 🔜 | Models 1–3 + report card; `edge_model.h` export for the firmware |
-| 🔜 | FastAPI + dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
+| ✅ | Pi gateway: Mosquitto (no anonymous access, per-station ACL) → ingest → SQLite |
+| ✅ | Open-Meteo fetcher, at most one call per 15 min, every fetch stored for scoring |
+| ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/stations`, `/health` |
+| ✅ | 64 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, broker ACL |
+| 🔜 | Historical download for pre-training; models 1–3 + report card; `edge_model.h` export |
+| 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
+
+## The gateway (Raspberry Pi)
+```mermaid
+flowchart LR
+  S[Nimbus station<br/>ESP32] -- "MQTT QoS 1<br/>user = station id" --> M[(Mosquitto<br/>auth + ACL)]
+  M --> I[ingest<br/>contract validation]
+  I --> D[(SQLite, WAL)]
+  O[Open-Meteo<br/>≤ 1 call / 15 min] --> F[forecast] --> D
+  D -- read-only --> A[FastAPI<br/>rate-limited] --> W[dashboard]
+```
+
+| Piece | What it does | Why this way |
+|---|---|---|
+| [`gateway/mosquitto/`](gateway/mosquitto/) | Broker with no anonymous access. The ACL uses `%u`: a station's user name **is** its station id | A stolen station password can't publish as another station, or touch `config`. [`tests/test_acl.py`](tests/test_acl.py) checks the ACL against the contract |
+| [`nimbus/ingest.py`](nimbus/ingest.py) | Validates every message, stores readings, alerts and online/offline status | Invalid data is **recorded with the reason** in `quality_events`, never silently dropped. It also flags QoS 1 duplicates, `seq` gaps (lost readings), `seq` resets (station reboots) and timestamps from the future |
+| [`nimbus/openmeteo.py`](nimbus/openmeteo.py) | Stores the public forecast for the station location | Uses `surface_pressure`, which is comparable with the station's own pressure, unlike `pressure_msl`. Every fetch is kept, because "beat the public forecast" is scored against what it *said at the time* |
+| [`nimbus/api.py`](nimbus/api.py) | Serves the data to the dashboard | SQLite opened with `mode=ro`, so no request can change data. Parameterised queries, bounded `hours`, and a token bucket per client (429 + `Retry-After`) |
+| SQLite in WAL mode | One writer (ingest), many readers (API) | One station at one reading per minute is about 525k rows a year: no database server needed on a Pi |
+
+### API
+| Endpoint | Returns |
+|---|---|
+| `GET /now?station=node1` | latest reading, age, `stale` flag (> 15 min), online/offline, public forecast for this hour |
+| `GET /history?station=&hours=24` | readings averaged into at most 600 points (`hours` from 1 to 744) |
+| `GET /forecast?hours=24` | latest Open-Meteo forecast from now on |
+| `GET /stations` | every station, reading count, last seen, status |
+| `GET /health` | DB reachable, data freshness per station, messages rejected in 24 h, forecast age |
+
+Interactive docs are at `/docs`.
 
 ## Run it
 ```bash
@@ -75,11 +106,21 @@ pytest -q
 python -m nimbus.simulator --days 3 --svg docs/simulated-3-days.svg
 ```
 
+On the Pi:
+```bash
+cp .env.example .env                              # MQTT password, station location
+./gateway/mosquitto/add-user.sh nimbus-server     # server user
+./gateway/mosquitto/add-user.sh node1             # one user per station (= station id)
+docker compose up -d                              # broker, ingest, forecast, API on :8000
+python -m nimbus.simulator --mqtt localhost --speed 60   # optional: fake station for testing
+```
+
 ## Repo map
 ```
 contract/   shared interface with nimbus-station
-nimbus/     contract.py · simulator.py · preview.py (gateway, ml, api coming)
-tests/      contract + simulator tests
+nimbus/     contract · simulator · preview · db · ingest · openmeteo · api (ml coming)
+gateway/    Mosquitto config, ACL, user script
+tests/      contract, simulator, ingest, API, forecast cache, ACL
 docs/       project plan, charts
 ```
 

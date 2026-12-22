@@ -1,0 +1,17 @@
+# Nimbus ACL. Topics come from contract/nimbus-contract.json.
+# tests/test_acl.py checks this file against the contract.
+
+# The server (ingest + config publisher) sees every station.
+user nimbus-server
+topic read nimbus/+/telemetry
+topic read nimbus/+/status
+topic readwrite nimbus/+/alert
+topic write nimbus/+/config
+
+# Stations: the MQTT user name IS the station id (%u), so a station can only
+# publish its own data and read its own config. A stolen station password cannot
+# spoof another station.
+pattern write nimbus/%u/telemetry
+pattern write nimbus/%u/status
+pattern write nimbus/%u/alert
+pattern read nimbus/%u/config

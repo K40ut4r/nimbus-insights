@@ -8,3 +8,8 @@ data/
 *.csv
 !tests/fixtures/*.csv
 models/*.joblib
+gateway/mosquitto/passwd
+*.db
+*.db-wal
+*.db-shm
+cache/

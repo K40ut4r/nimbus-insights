@@ -1,0 +1,52 @@
+# Nimbus gateway on the Raspberry Pi:  docker compose up -d
+# First time: cp .env.example .env (fill it in), then create the MQTT users:
+#   ./gateway/mosquitto/add-user.sh nimbus-server
+#   ./gateway/mosquitto/add-user.sh node1
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports: ["1883:1883"]
+    volumes:
+      - ./gateway/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./gateway/mosquitto/acl:/mosquitto/config/acl:ro
+      - ./gateway/mosquitto/passwd:/mosquitto/config/passwd:ro
+      - mosquitto-data:/mosquitto/data
+
+  ingest:
+    build: .
+    restart: unless-stopped
+    command: python -m nimbus.ingest
+    environment:
+      NIMBUS_MQTT_HOST: mosquitto
+      NIMBUS_MQTT_USER: nimbus-server
+      NIMBUS_MQTT_PASSWORD: ${NIMBUS_MQTT_PASSWORD:?set it in .env}
+    volumes: [nimbus-data:/data]
+    depends_on: [mosquitto]
+
+  forecast:
+    build: .
+    restart: unless-stopped
+    command: python -m nimbus.openmeteo
+    environment:
+      NIMBUS_LAT: ${NIMBUS_LAT:?set it in .env}
+      NIMBUS_LON: ${NIMBUS_LON:?set it in .env}
+    volumes: [nimbus-data:/data]
+
+  api:
+    build: .
+    restart: unless-stopped
+    command: uvicorn nimbus.api:app --host 0.0.0.0 --port 8000
+    environment:
+      NIMBUS_RATE_PER_MIN: ${NIMBUS_RATE_PER_MIN:-120}
+      NIMBUS_CORS_ORIGINS: ${NIMBUS_CORS_ORIGINS:-*}
+      NIMBUS_TRUST_PROXY: ${NIMBUS_TRUST_PROXY:-0}
+    ports: ["8000:8000"]
+    # Not mounted :ro on purpose: reading a WAL database needs its -shm file. Writes are still
+    # impossible, because the API opens SQLite with mode=ro.
+    volumes: [nimbus-data:/data]
+    depends_on: [ingest]
+
+volumes:
+  mosquitto-data:
+  nimbus-data:
