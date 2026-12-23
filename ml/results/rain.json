@@ -43,7 +43,24 @@
       -0.9309688565608608
     ],
     "intercept": -2.369212025264617,
-    "threshold": 0.15
+    "threshold": 0.15,
+    "alert_threshold": 0.22
+  },
+  "alerts": {
+    "zambretti": {
+      "alerts": 144,
+      "right": 28,
+      "episodes": 106,
+      "caught": 23,
+      "f1": 0.20509554140127387
+    },
+    "edge": {
+      "alerts": 213,
+      "right": 49,
+      "episodes": 106,
+      "caught": 44,
+      "f1": 0.29603185500480567
+    }
   },
   "models": {
     "already_raining": {

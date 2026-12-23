@@ -7,7 +7,9 @@ import pytest
 from ml import rain
 from ml.baselines import to_series
 from ml.rain import (
+    alert_scores,
     average_precision,
+    best_alert_threshold,
     best_threshold,
     compare_inputs,
     edge_features,
@@ -158,6 +160,29 @@ def test_average_precision():
 def test_best_threshold_separates():
     t = best_threshold(np.array([0.1, 0.2, 0.6, 0.7]), np.array([False, False, True, True]))
     assert 0.2 < t <= 0.6
+
+
+def test_alert_latch_replays_the_firmware():
+    #             fires      quiet, 0.45 is not < 0.4  re-arms  fires again
+    p = np.array([0.2, 0.6, 0.7, 0.45, 0.6, 0.39, 0.5, 0.1])
+    rained = np.array([0, 1, 1, 0, 0, 0, 0, 1], bool)
+    a = alert_scores(p, 0.5, rained)
+    assert (a["alerts"], a["right"], a["episodes"], a["caught"]) == (2, 1, 2, 1)
+    assert a["f1"] == 0.5
+
+
+def test_two_alerts_in_one_episode_catch_it_once():
+    a = alert_scores(np.array([0.9, 0.1, 0.9, 0.1]), 0.5, np.array([True, True, True, False]))
+    assert (a["alerts"], a["right"], a["episodes"], a["caught"]) == (2, 2, 1, 1)
+
+
+def test_no_alert_scores_zero():
+    assert alert_scores(np.zeros(3), 0.5, np.array([False, True, False]))["f1"] == 0
+
+
+def test_alert_threshold_can_always_re_arm():
+    p = np.array([0.05, 0.3, 0.05, 0.3, 0.05])
+    assert 0.1 < best_alert_threshold(p, p > 0.1) <= 0.3
 
 
 def test_gain_interval():
