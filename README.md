@@ -1,6 +1,6 @@
 # Nimbus Insights
 
-**Turning a homemade weather station into a forecast that beats the public one, for one exact spot.**
+**Can a homemade weather station beat the public forecast for one exact spot?**
 Data pipeline, machine learning, API and dashboard by **Kaoutar** ([@K40ut4r](https://github.com/K40ut4r)).
 
 ![CI](https://github.com/K40ut4r/nimbus-insights/actions/workflows/ci.yml/badge.svg)
@@ -16,7 +16,7 @@ The Nimbus station ([nimbus-station](https://github.com/Aya04LA/nimbus-station),
 > EFM project, IoT module: Project 15, *Station météo locale et prévision à court terme*.
 
 ## The question this project answers
-> *Can a €20 station on a roof, plus a little machine learning, forecast the next 3 hours **better than a free national weather API** for that exact spot?*
+> *Can a small homemade station on a roof, plus a little machine learning, forecast the next 3 hours **better than a free national weather API** for that exact spot?*
 
 Every model is scored against two baselines on held-out data:
 - **persistence**: "the next 3 hours look like now";
@@ -33,7 +33,7 @@ Error numbers are published only once they're measured. None are invented.
 | Rain classifier | rain in the next 1–3 h, from **pressure tendency** + humidity | Zambretti rule (classic barometer forecast) | precision / recall / F1, confusion matrix |
 | Bias corrector | how wrong the API is *here* (local − API) | raw API | RMSE before vs after |
 
-The rain classifier is exported as C coefficients (`edge_model.h`) and **runs on the ESP32 in Aya's firmware**, so rain alerts keep working with no network. A model trained here, executing on hardware there.
+The rain classifier is exported as C coefficients (`edge_model.h`) **for the ESP32 in Aya's firmware**, so rain alerts can work with no network: a model trained here, for hardware there. The file is ready; it still has to be installed and flashed.
 
 ### 🛰️ A station simulator, so nothing waits on hardware
 [`nimbus/simulator.py`](nimbus/simulator.py) generates telemetry that follows the contract, with believable physics:
@@ -44,7 +44,7 @@ The rain classifier is exported as C coefficients (`edge_model.h`) and **runs on
 It can write datasets or publish live to MQTT, and its physics are checked by tests.
 ```bash
 python -m nimbus.simulator --days 14 --csv data/sim.csv     # training/dev dataset
-python -m nimbus.simulator --mqtt localhost --speed 60      # live feed for the dashboard, 60x speed
+python -m nimbus.simulator --mqtt localhost --user sim-1 --password "..." --interval 5   # live feed, one reading every 5 s
 ```
 
 ### 📜 Contract-validated ingest
@@ -202,7 +202,9 @@ cp .env.example .env                              # MQTT password, station locat
 ./gateway/mosquitto/add-user.sh nimbus-server     # server user
 ./gateway/mosquitto/add-user.sh node1             # one user per station (= station id)
 docker compose up -d                              # broker, ingest, forecast, API on :8000
-python -m nimbus.simulator --mqtt localhost --speed 60   # optional: fake station for testing
+./gateway/mosquitto/add-user.sh sim-1             # optional: a fake station for testing
+python -m nimbus.simulator --mqtt localhost --user sim-1 --password "..." --interval 5
+# Keep --speed at 1 here: faster, its clock runs ahead and ingest rejects readings from the future
 ```
 
 ## Repo map

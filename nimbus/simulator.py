@@ -13,7 +13,7 @@ learn from real data:
 
 Usage:
     python -m nimbus.simulator --days 14 --csv data/sim.csv            # dataset
-    python -m nimbus.simulator --mqtt localhost --speed 60              # live feed, 60x speed
+    python -m nimbus.simulator --mqtt localhost --user sim-1 --password "..." --interval 5  # live feed
     python -m nimbus.simulator --days 3 --svg docs/simulated-3-days.svg # README chart
 """
 
