@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<meta name="description" content="Nimbus: local weather station and short-term forecast">
+<meta name="theme-color" content="#e3edf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161f" media="(prefers-color-scheme: dark)">
+<title>Nimbus</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>Nimbus <span id="station" class="muted"></span></h1>
+  <span id="simulated" class="chip" data-i18n="simulated" hidden></span>
+  <span id="status" class="status" role="status"></span>
+  <button id="lang" type="button" class="button"></button>
+</header>
+
+<main>
+  <p id="banner" class="banner" role="alert" hidden></p>
+
+  <section class="hero" aria-labelledby="now-title">
+    <h2 id="now-title" class="muted" data-i18n="now"></h2>
+    <p id="temperature" class="display">–</p>
+    <p id="rain" class="condition"></p>
+    <dl class="facts">
+      <div><dt data-i18n="humidity"></dt><dd id="humidity">–</dd></div>
+      <div><dt data-i18n="pressure"></dt><dd id="pressure">–</dd></div>
+      <div><dt data-i18n="trend"></dt><dd id="trend">–</dd></div>
+      <div><dt data-i18n="light"></dt><dd id="light">–</dd></div>
+    </dl>
+    <p id="updated" class="muted small"></p>
+  </section>
+
+  <section class="card" aria-labelledby="next-title">
+    <div class="card-head">
+      <h2 id="next-title" data-i18n="next"></h2>
+      <fieldset class="segmented" id="quantity">
+        <legend class="sr-only" data-i18n="quantity"></legend>
+        <span class="thumb" aria-hidden="true"></span>
+        <label><input type="radio" name="quantity" value="temperature" checked><span data-i18n="temperature"></span></label>
+        <label><input type="radio" name="quantity" value="pressure"><span data-i18n="pressure"></span></label>
+      </fieldset>
+    </div>
+    <p id="next-message" class="muted" hidden></p>
+    <div id="next-body">
+      <ul class="legend">
+        <li><i class="key measured"></i><span data-i18n="measured"></span></li>
+        <li><i class="key ours"></i><span data-i18n="ours"></span></li>
+        <li><i class="key public"></i>Open-Meteo</li>
+      </ul>
+      <div id="next-chart" class="chart tall"></div>
+      <div id="next-hours" class="hours"></div>
+      <p class="muted small" data-i18n="modelNote"></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="past-title">
+    <div class="card-head">
+      <h2 id="past-title" data-i18n="past"></h2>
+      <fieldset class="segmented" id="range">
+        <legend class="sr-only" data-i18n="range"></legend>
+        <span class="thumb" aria-hidden="true"></span>
+        <label><input type="radio" name="range" value="24" checked><span data-i18n="day"></span></label>
+        <label><input type="radio" name="range" value="168"><span data-i18n="week"></span></label>
+      </fieldset>
+    </div>
+    <div id="past-body">
+      <h3 data-i18n="temperatureUnit"></h3>
+      <div id="chart-t" class="chart"></div>
+      <h3 data-i18n="humidityUnit"></h3>
+      <div id="chart-h" class="chart"></div>
+      <h3 data-i18n="pressureUnit"></h3>
+      <div id="chart-p" class="chart"></div>
+      <p class="muted small"><i class="key wet"></i><span id="wet-note"></span></p>
+      <details>
+        <summary data-i18n="table"></summary>
+        <div class="table-wrap"><table id="table"></table></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="muted small">
+  <p><span data-i18n="credit"></span> <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)</p>
+  <p data-i18n="authors"></p>
+</footer>
+<noscript>Nimbus needs JavaScript.</noscript>
+</body>
+</html>

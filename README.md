@@ -136,11 +136,21 @@ It catches nearly twice as many episodes, but most alerts are still false. Versi
 python -m ml.export_edge --version 1.0.0    # after ml.rain; then copy to nimbus-station/firmware/include/
 ```
 
-### 📊 Dashboard + public API (in progress)
-- A weather-app-style dashboard: now, next 3 h (*our model vs Open-Meteo vs what actually happened*), a model report card, and station health.
-- A read-only, rate-limited FastAPI on the Raspberry Pi.
-- Public demo on GitHub Pages, with a replay mode so it works even when the Pi is off.
-- **Real** load-test numbers.
+### 📊 The dashboard
+[`dashboard/`](dashboard/) is served by the API itself, at `/`. It shows the weather now, the next 3 hours (**our model next to Open-Meteo**), and the last 24 hours or 7 days of measurements. In French and English, light and dark, on a phone or a computer.
+
+- **No framework and no build step:** HTML, CSS and JavaScript modules, no dependency to update. The charts are about 150 lines of SVG. The price is writing by hand what a chart library would give.
+- **It says what it doesn't know.** A simulated station is labelled as such. If readings stop, the forecast is hidden instead of being computed from old data. Gaps in the measurements stay visible as gaps.
+- **Accessible:** charts can be read with the arrow keys or as a table, and the reduced motion, reduced transparency and high contrast settings are respected.
+
+The forecast it shows comes from [`ml/station_model.py`](ml/station_model.py): the Ridge model above, without rainfall in mm, which the station can't measure. On 2026 its errors are the same to two decimals. [`nimbus/predict.py`](nimbus/predict.py) runs it without any ML library, and a test checks that it builds its inputs exactly as in training. It needs the last 24 hours of readings. **Those scores are on ERA5; it hasn't been scored on the real station yet.**
+
+```bash
+python -m ml.station_model --lat 33.5731 --lon -7.5898    # writes nimbus/models/forecast.json
+NIMBUS_DB=nimbus.db uvicorn nimbus.api:app --port 8000    # dashboard on http://localhost:8000
+```
+
+Still to come: a model report card, station health, and a public demo on GitHub Pages with a replay mode, so it works even when the Pi is off.
 
 ## Status
 | | |
@@ -150,14 +160,15 @@ python -m ml.export_edge --version 1.0.0    # after ml.rain; then copy to nimbus
 | ✅ | CI: lint, format, tests, contract drift check against nimbus-station |
 | ✅ | Pi gateway: Mosquitto (no anonymous access, per-station ACL) → ingest → SQLite |
 | ✅ | Open-Meteo fetcher, at most one call per 15 min, every fetch stored for scoring |
-| ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/stations`, `/health` |
+| ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/predict`, `/stations`, `/health` |
 | ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
 | ✅ | Persistence and Ridge baselines for the 1–3 h forecast, scored on 2026 |
 | ✅ | Rain classifier scored against the Zambretti rule on 2026 |
 | ✅ | `edge_model.h` export for the ESP32, checked against a C compiler in CI |
-| ✅ | 152 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
+| ✅ | Dashboard v1: conditions now, our 3 h forecast vs Open-Meteo, 24 h and 7-day charts |
+| ✅ | 166 Python tests and 15 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
 | 🔜 | Bias correction and models on real station data + report card |
-| 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
+| 🔜 | Dashboard v2 (report card, station health) + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
 
 ## The gateway (Raspberry Pi)
@@ -184,6 +195,7 @@ flowchart LR
 | `GET /now?station=node1` | latest reading, age, `stale` flag (> 15 min), online/offline, public forecast for this hour |
 | `GET /history?station=&hours=24` | readings averaged into at most 600 points (`hours` from 1 to 744) |
 | `GET /forecast?hours=24` | latest Open-Meteo forecast from now on |
+| `GET /predict?station=` | our temperature and pressure at +1, +2, +3 h, with Open-Meteo's for the same times (`ready: false` without 24 h of readings) |
 | `GET /stations` | every station, reading count, last seen, status |
 | `GET /health` | DB reachable, data freshness per station, messages rejected in 24 h, forecast age |
 
@@ -193,6 +205,7 @@ Interactive docs are at `/docs`.
 ```bash
 pip install -e ".[dev,ml]"
 pytest -q
+node --test tests/dashboard/*.test.mjs
 python -m nimbus.simulator --days 3 --svg docs/simulated-3-days.svg
 ```
 
@@ -201,7 +214,7 @@ On the Pi:
 cp .env.example .env                              # MQTT password, station location
 ./gateway/mosquitto/add-user.sh nimbus-server     # server user
 ./gateway/mosquitto/add-user.sh node1             # one user per station (= station id)
-docker compose up -d                              # broker, ingest, forecast, API on :8000
+docker compose up -d                              # broker, ingest, forecast, API and dashboard on :8000
 ./gateway/mosquitto/add-user.sh sim-1             # optional: a fake station for testing
 python -m nimbus.simulator --mqtt localhost --user sim-1 --password "..." --interval 5
 # Keep --speed at 1 here: faster, its clock runs ahead and ingest rejects readings from the future
@@ -210,7 +223,8 @@ python -m nimbus.simulator --mqtt localhost --user sim-1 --password "..." --inte
 ## Repo map
 ```
 contract/   shared interface with nimbus-station
-nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · api
+nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · predict · api
+dashboard/  the web page: HTML, CSS, JavaScript modules
 ml/         forecast baselines, rain classifier and their results
 gateway/    Mosquitto config, ACL, user script
 tests/      contract, simulator, ingest, API, forecast cache, history, baselines, rain models, ACL
