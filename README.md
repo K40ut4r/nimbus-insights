@@ -91,6 +91,35 @@ pip install -e ".[ml]"
 python -m ml.baselines --lat 33.5731 --lon -7.5898    # writes ml/results/baselines.json
 ```
 
+### 🌧️ Will it rain in the next 3 hours?
+[`ml/rain.py`](ml/rain.py) compares a logistic regression and a random forest with the Zambretti rule, the classic barometer forecast that Aya's firmware uses today. "Rain" means at least 0.1 mm in one of the next 3 hours, which is the case for 13 % of the hours of 2026. Same rules as above: thresholds chosen on 2025, scored on 2026.
+
+| Method | Precision | Recall | F1 | False-alarm rate | F1 when dry now |
+|---|---|---|---|---|---|
+| Already raining (no model) | 87 % | 65 % | 0.75 | 1 % | 0.00 |
+| Zambretti rule (baseline) | 26 % | 7 % | 0.12 | 3 % | 0.08 |
+| **Edge model**: logistic regression, the ESP32's 4 inputs | 28 % | 54 % | 0.37 | 22 % | 0.18 |
+| Random forest, same 4 inputs | 37 % | 42 % | 0.40 | 11 % | 0.20 |
+| **Server model**: logistic regression, last 24 h | 71 % | 74 % | 0.73 | 5 % | 0.31 |
+| Random forest, last 24 h | 78 % | 72 % | 0.75 | 3 % | 0.25 |
+| Public forecast (flattered, see above) | 82 % | 55 % | 0.66 | 2 % | **0.44** |
+
+| Confusion matrix (hours) | Rain caught | Rain missed | False alarms | Correctly dry |
+|---|---|---|---|---|
+| Zambretti rule | 83 | 1025 | 240 | 7001 |
+| Edge model | 599 | 509 | 1571 | 5670 |
+| Server model | 821 | 287 | 328 | 6913 |
+
+What this says, good and bad:
+- **The edge model beats the rule it replaces**: F1 0.37 against 0.12 (95 % interval of the gain: +0.17 to +0.32). It catches 7 times more rainy hours.
+- **It also cries wolf**: about 7 warnings in 10 are false.
+- **Rain that hasn't started yet is hard.** Much of the server model's score comes from rain that is already falling, and simply answering "it's raining, so it will rain" does as well overall. The last column keeps only the hours that are dry now: there the public forecast is still the best.
+- **Pressure tendency is not what helps here.** Removing it changes nothing on 2025; humidity does the work. A random forest on the same inputs gains little, so the inputs are the limit. Adding the *level* of pressure and the temperature, which the station already measures, lifts F1 on 2025 from 0.42 to 0.58. That's the next thing to try on the ESP32.
+
+```bash
+python -m ml.rain --lat 33.5731 --lon -7.5898    # about 30 s, writes ml/results/rain.json
+```
+
 ### 📊 Dashboard + public API (in progress)
 - A weather-app-style dashboard: now, next 3 h (*our model vs Open-Meteo vs what actually happened*), a model report card, and station health.
 - A read-only, rate-limited FastAPI on the Raspberry Pi.
@@ -108,8 +137,9 @@ python -m ml.baselines --lat 33.5731 --lon -7.5898    # writes ml/results/baseli
 | ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/stations`, `/health` |
 | ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
 | ✅ | Persistence and Ridge baselines for the 1–3 h forecast, scored on 2026 |
-| ✅ | 95 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, broker ACL |
-| 🔜 | Models 1–3 + report card; `edge_model.h` export |
+| ✅ | Rain classifier scored against the Zambretti rule on 2026 |
+| ✅ | 127 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, rain models, broker ACL |
+| 🔜 | Bias correction and models on real station data + report card; `edge_model.h` export |
 | 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
 
@@ -162,9 +192,9 @@ python -m nimbus.simulator --mqtt localhost --speed 60   # optional: fake statio
 ```
 contract/   shared interface with nimbus-station
 nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · api
-ml/         forecast baselines and their results
+ml/         forecast baselines, rain classifier and their results
 gateway/    Mosquitto config, ACL, user script
-tests/      contract, simulator, ingest, API, forecast cache, history, baselines, ACL
+tests/      contract, simulator, ingest, API, forecast cache, history, baselines, rain models, ACL
 docs/       project plan, charts
 ```
 

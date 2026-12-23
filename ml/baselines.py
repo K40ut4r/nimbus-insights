@@ -65,7 +65,7 @@ def to_series(pairs: list[tuple[Row, Row]]) -> Series:
         return out
 
     was, said = [p[0] for p in pairs], [p[1] for p in pairs]
-    return Series(ts, {n: column(was, n) for n in INPUTS}, {n: column(said, n) for n in TARGETS})
+    return Series(ts, {n: column(was, n) for n in INPUTS}, {n: column(said, n) for n in INPUTS})
 
 
 def shift(x: np.ndarray, hours: int) -> np.ndarray:
