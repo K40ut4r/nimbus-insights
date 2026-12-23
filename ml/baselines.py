@@ -80,9 +80,9 @@ def shift(x: np.ndarray, hours: int) -> np.ndarray:
     return out
 
 
-def features(s: Series) -> np.ndarray:
+def features(s: Series, inputs: tuple[str, ...] = INPUTS) -> np.ndarray:
     """One row per hour t, built only from measurements at or before t."""
-    cols = [s.actual[n] for n in INPUTS]
+    cols = [s.actual[n] for n in inputs]
     for name in ("temperature", "humidity", "pressure"):
         now = s.actual[name]
         cols += [now - shift(now, lag) for lag in LAGS]
@@ -128,9 +128,16 @@ def month_of(ts: np.ndarray) -> np.ndarray:
     return ts.astype("datetime64[s]").astype("datetime64[M]")
 
 
-def evaluate(s: Series, train_start: date, val_start: date, test_start: date, end: date) -> list[dict]:
+def evaluate(
+    s: Series,
+    train_start: date,
+    val_start: date,
+    test_start: date,
+    end: date,
+    inputs: tuple[str, ...] = INPUTS,
+) -> list[dict]:
     """Score every method on exactly the same test hours."""
-    x = features(s)
+    x = features(s, inputs)
     results = []
     for target, unit in TARGETS.items():
         now, said = s.actual[target], s.forecast[target]
