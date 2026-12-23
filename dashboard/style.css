@@ -111,6 +111,7 @@ main > * { min-width: 0; }
 .key { display: inline-block; width: 0.875rem; height: 0.1875rem; margin-right: 0.375rem; border-radius: 1px; vertical-align: middle; background: var(--text); }
 .key.ours { background: var(--ours); }
 .key.public { background: var(--public); }
+.key.actual { height: 0; background: none; border-top: 0.1875rem dotted var(--text); }
 .key.wet { height: 0.75rem; border-radius: 0.1875rem; background: var(--wet); }
 
 .chart { position: relative; height: 9.5rem; margin-bottom: 0.75rem; }
@@ -123,6 +124,7 @@ main > * { min-width: 0; }
 .wet { fill: var(--wet); }
 .line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .line.ours { stroke: var(--ours); }
+.line.actual { stroke-dasharray: 0.1 5; stroke-width: 3; }
 .line.public { stroke: var(--public); }
 .dot { fill: var(--text); stroke: var(--surface); stroke-width: 2; }
 .dot.ours { fill: var(--ours); }
@@ -132,6 +134,12 @@ main > * { min-width: 0; }
   background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); font-size: 0.8125rem; line-height: 1.45; white-space: nowrap; pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
+
+.replay p { margin-top: 0.25rem; }
+.player { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+.player .button { min-width: 5.5rem; }
+.player input { flex: 1; min-width: 0; height: 2.25rem; accent-color: var(--ours); }
+.player output { min-width: 7.5rem; text-align: right; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 
 .hours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.75rem; }
 .hours > div { padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: var(--control); font-variant-numeric: tabular-nums; }
@@ -147,6 +155,9 @@ thead th { position: sticky; top: 0; background: var(--surface); font-weight: 60
 footer { max-width: 62rem; margin: 0 auto; padding: 0.5rem 1.5rem 2rem; }
 
 @media (max-width: 30rem) {
+  .player { flex-wrap: wrap; }
+  .player input { order: 1; flex-basis: 100%; }
+  .player output { flex: 1; }
   .bar { gap: 0.5rem; }
   .chip, .status { font-size: 0.75rem; }
   .button { padding: 0 0.625rem; }
@@ -156,6 +167,7 @@ footer { max-width: 62rem; margin: 0 auto; padding: 0.5rem 1.5rem 2rem; }
   .hours { gap: 0.375rem; }
   .hours > div { padding: 0.5rem; }
   .hours .key { width: 0.5rem; margin-right: 0.25rem; }
+  .hours .key.actual { width: 0.75rem; }
   .hours p { font-size: 0.75rem; }
   .hours .big { font-size: 0.9375rem; }
 }
