@@ -134,6 +134,10 @@ class StationSimulator:
             self._seq += 1
             ts += self.interval_s
 
+    def splash(self) -> None:
+        """Someone pours water on the rain plate: it is soaked, then dries as usual."""
+        self._rain_a = 1.0
+
     def take(self, n: int) -> list[dict]:
         out, it = [], self.readings()
         for _ in range(n):
