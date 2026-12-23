@@ -180,8 +180,9 @@ On the Pi, the same replay is at `/?replay`.
 | ✅ | Rain classifier scored against the Zambretti rule on 2026 |
 | ✅ | `edge_model.h` export for the ESP32, checked against a C compiler in CI |
 | ✅ | Dashboard v1: conditions now, our 3 h forecast vs Open-Meteo, 24 h and 7-day charts |
-| ✅ | 173 Python tests and 18 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
+| ✅ | 178 Python tests and 18 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
 | 🔜 | Bias correction and models on real station data + report card |
+| ✅ | Laptop demo: the whole project in one command, without hardware or network |
 | ✅ | Public demo: a real week replayed on GitHub Pages |
 | 🔜 | Live view through a Cloudflare Tunnel (configured, not tried yet) |
 | 🔜 | Dashboard v2 (report card, station health) |
@@ -217,6 +218,16 @@ flowchart LR
 
 Interactive docs are at `/docs`.
 
+## The whole project on one laptop
+No station, no Raspberry Pi, no broker, no internet: the backup plan for a demo.
+```bash
+pip install -e .          # once, with internet
+python -m nimbus.demo     # opens the dashboard
+```
+A simulated station feeds the real validation, database, API and dashboard, with a new reading every 10 seconds. Type a letter, then Enter: `w` pours water on the rain sensor, `x` sends an impossible reading that gets refused, `o` unplugs the station, `q` quits. The page follows within about 15 seconds. The data is labelled as simulated, and `/?replay` shows the real week next to Open-Meteo, offline too. With `--lan`, a phone on the same Wi-Fi can open the page.
+
+What it doesn't show: the ESP32 itself and MQTT.
+
 ## Run it
 ```bash
 pip install -e ".[dev,ml]"
@@ -240,7 +251,7 @@ docker compose --profile public up -d             # optional: public read-only l
 ## Repo map
 ```
 contract/   shared interface with nimbus-station
-nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · predict · replay · api
+nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · predict · replay · api · demo
 dashboard/  the web page: HTML, CSS, JavaScript modules
 ml/         forecast baselines, rain classifier and their results
 gateway/    Mosquitto config, ACL, user script

@@ -4,7 +4,7 @@ import { ago, duration, texts } from "./i18n.js";
 import { isReplay, viewAt, weekErrors } from "./replay.js";
 import { animated } from "./spring.js";
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 15_000;
 const STEP_MS = 900; // one recorded hour, when replaying
 const replaying = isReplay(location);
 const $ = (id) => document.getElementById(id);
@@ -41,7 +41,7 @@ const withUnit = (quantity) => (v) => `${number(v, 1)} ${units[quantity]}`;
 
 // ---------------------------------------------------------------- data
 async function get(path, optional = false) {
-  const response = await fetch(path, { headers: { Accept: "application/json" } });
+  const response = await fetch(path, { cache: "no-cache", headers: { Accept: "application/json" } });
   if (optional && response.status === 404) return null;
   if (!response.ok) throw Object.assign(new Error(`${path}: ${response.status}`), { status: response.status });
   return response.json();
