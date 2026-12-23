@@ -40,6 +40,8 @@ WET_MM = 0.1
 UTC_OFFSET_H = 1
 EDGE_FEATURES = ("tend3h", "rh", "hour_sin", "hour_cos")
 L2 = 1.0
+# nimbus::updateForecastLatch: after an alert, stay quiet until p < threshold - 0.1
+HYSTERESIS = 0.1
 
 
 def tendency3h(p: np.ndarray) -> np.ndarray:
@@ -158,6 +160,36 @@ def best_threshold(p: np.ndarray, rained: np.ndarray) -> float:
     return float(max(grid, key=lambda t: f1(p >= t, rained)))
 
 
+def alert_scores(p: np.ndarray, threshold: float, rained: np.ndarray) -> dict:
+    """Replay the firmware's alert latch hour by hour. An alert is right if rain follows within 3 h;
+    a rain episode (consecutive hours with rain ahead) is caught if a right alert falls in it."""
+    alerts, fired = [], False
+    for i, value in enumerate(p.tolist()):
+        if not fired and value >= threshold:
+            fired = True
+            alerts.append(i)
+        elif fired and value < threshold - HYSTERESIS:
+            fired = False
+    episode = np.cumsum(rained & ~np.append(False, rained[:-1]))
+    right = [i for i in alerts if rained[i]]
+    caught, episodes = len({int(episode[i]) for i in right}), int(episode[-1])
+    precision = len(right) / len(alerts) if alerts else 0.0
+    recall = caught / episodes if episodes else 0.0
+    return {
+        "alerts": len(alerts),
+        "right": len(right),
+        "episodes": episodes,
+        "caught": caught,
+        "f1": 2 * precision * recall / (precision + recall) if right else 0.0,
+    }
+
+
+def best_alert_threshold(p: np.ndarray, rained: np.ndarray) -> float:
+    # Below the hysteresis the latch could never re-arm
+    grid = np.round(np.arange(HYSTERESIS + 0.02, 0.99, 0.01), 2)
+    return float(max(grid, key=lambda t: alert_scores(p, t, rained)["f1"]))
+
+
 def f1_gain_interval(
     a: np.ndarray, b: np.ndarray, rained: np.ndarray, ts: np.ndarray, draws=2000
 ) -> list[float]:
@@ -214,6 +246,10 @@ def evaluate(
         fitted[name], pr_auc[name] = (model, threshold), average_precision(p, rained[test])
         answers[name] = p >= threshold
     answers["public_forecast"] = (said == 1)[test]
+    x = inputs["edge"]
+    alert_threshold = best_alert_threshold(
+        fit_logistic(x[train], rain[train]).probability(x[val]), rained[val]
+    )
 
     dry_now = (s.actual["precipitation"] < WET_MM)[test]
     models = {}
@@ -238,6 +274,11 @@ def evaluate(
             "coef": edge.coef.tolist(),
             "intercept": edge.intercept,
             "threshold": threshold,
+            "alert_threshold": alert_threshold,
+        },
+        "alerts": {
+            "zambretti": alert_scores(answers["zambretti"].astype(float), 0.5, rained[test]),
+            "edge": alert_scores(edge.probability(x[test]), alert_threshold, rained[test]),
         },
         "models": models,
     }
@@ -339,6 +380,11 @@ def main(argv: list[str] | None = None) -> int:
     for name in report["thresholds"]:
         low, high = report["models"][name]["f1_gain_vs_zambretti_95"]
         print(f"{name}: F1 gain over Zambretti, 95 % interval {low:+.2f} to {high:+.2f}")
+    print(f"\nAlerts the station would send (edge threshold {report['edge_model']['alert_threshold']}):")
+    for name, a in report["alerts"].items():
+        print(
+            f"  {name}: {a['alerts']}, {a['right']} right, {a['caught']}/{a['episodes']} rain episodes caught"
+        )
     print("\nEdge model F1 on the validation period, by inputs:")
     for name, value in report["edge_inputs_f1_on_validation"].items():
         print(f"  {name}: {value:.2f}")

@@ -120,6 +120,22 @@ What this says, good and bad:
 python -m ml.rain --lat 33.5731 --lon -7.5898    # about 30 s, writes ml/results/rain.json (all the numbers above)
 ```
 
+### 📟 The model on the ESP32
+[`ml/export_edge.py`](ml/export_edge.py) writes the edge model as [`edge_model.h`](ml/results/edge_model.h), in the format Aya's firmware reads. CI compiles the header with gcc and checks that C and Python give the same probabilities.
+
+The station doesn't score hours, it sends **alerts**, and after each one it stays quiet until the probability has dropped 0.1 below the threshold. With the threshold that scores hours best (0.15), it could stay silent for 17 days. So the exported threshold is chosen by replaying that alert logic on 2025. Result on 2026:
+
+| | Alerts sent | Followed by rain within 3 h | Rain episodes caught |
+|---|---|---|---|
+| Zambretti rule | 144 | 28 (19 %) | 23 of 106 |
+| Edge model 1.0.0 | 213 | 49 (23 %) | 44 of 106 |
+
+It catches nearly twice as many episodes, but most alerts are still false. Version 1.0.0 proves the path from training to chip; it is not yet a forecast to rely on.
+
+```bash
+python -m ml.export_edge --version 1.0.0    # after ml.rain; then copy to nimbus-station/firmware/include/
+```
+
 ### 📊 Dashboard + public API (in progress)
 - A weather-app-style dashboard: now, next 3 h (*our model vs Open-Meteo vs what actually happened*), a model report card, and station health.
 - A read-only, rate-limited FastAPI on the Raspberry Pi.
@@ -138,8 +154,9 @@ python -m ml.rain --lat 33.5731 --lon -7.5898    # about 30 s, writes ml/results
 | ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
 | ✅ | Persistence and Ridge baselines for the 1–3 h forecast, scored on 2026 |
 | ✅ | Rain classifier scored against the Zambretti rule on 2026 |
-| ✅ | 128 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, rain models, broker ACL |
-| 🔜 | Bias correction and models on real station data + report card; `edge_model.h` export |
+| ✅ | `edge_model.h` export for the ESP32, checked against a C compiler in CI |
+| ✅ | 152 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
+| 🔜 | Bias correction and models on real station data + report card |
 | 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
 
