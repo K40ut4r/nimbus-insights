@@ -67,6 +67,30 @@ There is one CSV per source and year. Years already on disk are never downloaded
 
 **Limits:** ERA5 describes a grid cell several kilometres wide, not our roof. It's good for pre-training; the final "do we beat the forecast?" score has to come from the station's own readings.
 
+### 📏 The baselines: what every model has to beat
+[`ml/baselines.py`](ml/baselines.py) scores four ways to predict temperature and pressure 1 to 3 hours ahead. It learns on 2022–2025 (2025 picks the settings) and is scored once on 2026, which it has never seen. MAE / RMSE, lower is better, best in bold:
+
+| Predicting | Persistence | Public forecast | Forecast, anchored | Ridge |
+|---|---|---|---|---|
+| temperature +1 h (°C) | 0.78 / 1.06 | 1.05 / 1.43 | 0.39 / 0.55 | **0.28 / 0.43** |
+| temperature +2 h (°C) | 1.52 / 2.01 | 1.05 / 1.43 | 0.66 / 0.89 | **0.54 / 0.77** |
+| temperature +3 h (°C) | 2.21 / 2.88 | 1.05 / 1.43 | 0.87 / 1.15 | **0.75 / 1.04** |
+| pressure +1 h (hPa) | 0.33 / 0.41 | 0.30 / 0.39 | 0.27 / 0.35 | **0.20 / 0.26** |
+| pressure +2 h (hPa) | 0.60 / 0.73 | **0.30 / 0.39** | 0.32 / 0.41 | 0.31 / 0.41 |
+| pressure +3 h (hPa) | 0.83 / 1.02 | **0.30 / 0.39** | 0.37 / 0.48 | 0.41 / 0.55 |
+
+*Forecast, anchored* is the value now plus the change the public forecast announced. *Ridge* is a linear model on the last 24 hours and the time of day and year.
+
+- Ridge beats persistence at every horizon, in all 12 months of the test.
+- Ridge beats the public forecast on temperature. **On pressure it wins only at +1 h**; at +2 h and +3 h the public forecast is still better.
+
+**How to read these numbers:** "what really happened" is ERA5 here, not our station. ERA5 is smoother than a real sensor, so expect larger errors on the roof. The archived forecast can also include model runs made after the moment we predict from. So it is never given to Ridge, and as an opponent it is, if anything, flattered.
+
+```bash
+pip install -e ".[ml]"
+python -m ml.baselines --lat 33.5731 --lon -7.5898    # writes ml/results/baselines.json
+```
+
 ### 📊 Dashboard + public API (in progress)
 - A weather-app-style dashboard: now, next 3 h (*our model vs Open-Meteo vs what actually happened*), a model report card, and station health.
 - A read-only, rate-limited FastAPI on the Raspberry Pi.
@@ -83,7 +107,8 @@ There is one CSV per source and year. Years already on disk are never downloaded
 | ✅ | Open-Meteo fetcher, at most one call per 15 min, every fetch stored for scoring |
 | ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/stations`, `/health` |
 | ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
-| ✅ | 82 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, broker ACL |
+| ✅ | Persistence and Ridge baselines for the 1–3 h forecast, scored on 2026 |
+| ✅ | 95 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, broker ACL |
 | 🔜 | Models 1–3 + report card; `edge_model.h` export |
 | 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
@@ -119,7 +144,7 @@ Interactive docs are at `/docs`.
 
 ## Run it
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,ml]"
 pytest -q
 python -m nimbus.simulator --days 3 --svg docs/simulated-3-days.svg
 ```
@@ -136,9 +161,10 @@ python -m nimbus.simulator --mqtt localhost --speed 60   # optional: fake statio
 ## Repo map
 ```
 contract/   shared interface with nimbus-station
-nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · api (ml coming)
+nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · api
+ml/         forecast baselines and their results
 gateway/    Mosquitto config, ACL, user script
-tests/      contract, simulator, ingest, API, forecast cache, history, ACL
+tests/      contract, simulator, ingest, API, forecast cache, history, baselines, ACL
 docs/       project plan, charts
 ```
 

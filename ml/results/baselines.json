@@ -1,0 +1,221 @@
+{
+  "truth": "ERA5 reanalysis at the station's coordinates, not station readings",
+  "latitude": 33.5731,
+  "longitude": -7.5898,
+  "train_start": "2022-01-01",
+  "validation_start": "2025-01-01",
+  "test_start": "2026-01-01",
+  "test_end_exclusive": "2026-12-16",
+  "results": [
+    {
+      "target": "temperature",
+      "unit": "°C",
+      "horizon_h": 1,
+      "alpha": 10.0,
+      "train_hours": 35039,
+      "test_hours": 8351,
+      "test_months": 12,
+      "models": {
+        "persistence": {
+          "mae": 0.7831038199018082,
+          "rmse": 1.0576299013655408,
+          "skill": 0.0,
+          "months_won": 0
+        },
+        "public_forecast": {
+          "mae": 1.0499940126930907,
+          "rmse": 1.4315847157006663,
+          "skill": -0.3535781409473202,
+          "months_won": 3
+        },
+        "forecast_anchored": {
+          "mae": 0.3893425937013533,
+          "rmse": 0.5487687746253717,
+          "skill": 0.4811334532837638,
+          "months_won": 12
+        },
+        "ridge": {
+          "mae": 0.27939507802413444,
+          "rmse": 0.42739759317349296,
+          "skill": 0.5958911594484366,
+          "months_won": 12
+        }
+      }
+    },
+    {
+      "target": "temperature",
+      "unit": "°C",
+      "horizon_h": 2,
+      "alpha": 10.0,
+      "train_hours": 35038,
+      "test_hours": 8350,
+      "test_months": 12,
+      "models": {
+        "persistence": {
+          "mae": 1.5152814371257486,
+          "rmse": 2.010726921909342,
+          "skill": 0.0,
+          "months_won": 0
+        },
+        "public_forecast": {
+          "mae": 1.049952095808383,
+          "rmse": 1.4315884565691481,
+          "skill": 0.2880244249130841,
+          "months_won": 12
+        },
+        "forecast_anchored": {
+          "mae": 0.6613293413173653,
+          "rmse": 0.8907394492594711,
+          "skill": 0.5570062550246035,
+          "months_won": 12
+        },
+        "ridge": {
+          "mae": 0.537656845790905,
+          "rmse": 0.7676912660085206,
+          "skill": 0.6182021249909273,
+          "months_won": 12
+        }
+      }
+    },
+    {
+      "target": "temperature",
+      "unit": "°C",
+      "horizon_h": 3,
+      "alpha": 10.0,
+      "train_hours": 35037,
+      "test_hours": 8349,
+      "test_months": 12,
+      "models": {
+        "persistence": {
+          "mae": 2.205377889567613,
+          "rmse": 2.876744785021897,
+          "skill": 0.0,
+          "months_won": 0
+        },
+        "public_forecast": {
+          "mae": 1.049922146364834,
+          "rmse": 1.4316034931168518,
+          "skill": 0.5023529718136067,
+          "months_won": 12
+        },
+        "forecast_anchored": {
+          "mae": 0.8741765480895916,
+          "rmse": 1.148701402439078,
+          "skill": 0.6006940176202198,
+          "months_won": 12
+        },
+        "ridge": {
+          "mae": 0.7450186205415336,
+          "rmse": 1.042295747880763,
+          "skill": 0.6376822326027682,
+          "months_won": 12
+        }
+      }
+    },
+    {
+      "target": "pressure",
+      "unit": "hPa",
+      "horizon_h": 1,
+      "alpha": 0.1,
+      "train_hours": 35039,
+      "test_hours": 8351,
+      "test_months": 12,
+      "models": {
+        "persistence": {
+          "mae": 0.3307508082864332,
+          "rmse": 0.413658843837696,
+          "skill": 0.0,
+          "months_won": 0
+        },
+        "public_forecast": {
+          "mae": 0.30035923841456125,
+          "rmse": 0.3875888578633183,
+          "skill": 0.06302291456533338,
+          "months_won": 8
+        },
+        "forecast_anchored": {
+          "mae": 0.27048257693690264,
+          "rmse": 0.35113787697380455,
+          "skill": 0.15114137602826716,
+          "months_won": 12
+        },
+        "ridge": {
+          "mae": 0.2014919672873149,
+          "rmse": 0.2632780878044001,
+          "skill": 0.36353811425412097,
+          "months_won": 12
+        }
+      }
+    },
+    {
+      "target": "pressure",
+      "unit": "hPa",
+      "horizon_h": 2,
+      "alpha": 0.1,
+      "train_hours": 35038,
+      "test_hours": 8350,
+      "test_months": 12,
+      "models": {
+        "persistence": {
+          "mae": 0.5974131736526949,
+          "rmse": 0.732326290943583,
+          "skill": 0.0,
+          "months_won": 0
+        },
+        "public_forecast": {
+          "mae": 0.3003233532934133,
+          "rmse": 0.3875564475015219,
+          "skill": 0.4707871992385174,
+          "months_won": 12
+        },
+        "forecast_anchored": {
+          "mae": 0.317724550898212,
+          "rmse": 0.41165359543520497,
+          "skill": 0.43788226569771216,
+          "months_won": 12
+        },
+        "ridge": {
+          "mae": 0.3078547554398267,
+          "rmse": 0.4090839464594342,
+          "skill": 0.44139115102321347,
+          "months_won": 12
+        }
+      }
+    },
+    {
+      "target": "pressure",
+      "unit": "hPa",
+      "horizon_h": 3,
+      "alpha": 0.1,
+      "train_hours": 35037,
+      "test_hours": 8349,
+      "test_months": 12,
+      "models": {
+        "persistence": {
+          "mae": 0.8346748113546536,
+          "rmse": 1.0157066894785043,
+          "skill": 0.0,
+          "months_won": 0
+        },
+        "public_forecast": {
+          "mae": 0.30032339202299696,
+          "rmse": 0.3875657498339662,
+          "skill": 0.6184274910772178,
+          "months_won": 12
+        },
+        "forecast_anchored": {
+          "mae": 0.3700083842376402,
+          "rmse": 0.4783415474368826,
+          "skill": 0.5290554326441641,
+          "months_won": 12
+        },
+        "ridge": {
+          "mae": 0.4116081149781849,
+          "rmse": 0.5476537901910222,
+          "skill": 0.4608150208479922,
+          "months_won": 12
+        }
+      }
+    }
+  ]
+}
