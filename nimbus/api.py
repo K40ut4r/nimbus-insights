@@ -4,6 +4,8 @@
     GET /now?station=node1        latest reading + public forecast for this hour
     GET /history?station=&hours=  readings for charts, averaged into <= 600 points
     GET /forecast?hours=          latest Open-Meteo forecast from now on
+    GET /predict?station=         our temperature and pressure for +1, +2, +3 h, next to Open-Meteo's
+    GET /                         the dashboard, if its folder is there
     GET /health                   DB reachable, data freshness, rejected messages
 
 Safe to expose through a tunnel:
@@ -11,11 +13,13 @@ Safe to expose through a tunnel:
 - every query is parameterised, and `hours` is bounded;
 - a per-client token bucket answers 429 beyond the configured rate.
 
-Run: uvicorn nimbus.api:app  (reads NIMBUS_DB, NIMBUS_RATE_PER_MIN, NIMBUS_CORS_ORIGINS)
+Run: uvicorn nimbus.api:app  (reads NIMBUS_DB, NIMBUS_RATE_PER_MIN, NIMBUS_CORS_ORIGINS,
+NIMBUS_DASHBOARD)
 """
 
 from __future__ import annotations
 
+import mimetypes
 import os
 import sqlite3
 import threading
@@ -27,8 +31,10 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from nimbus import __version__, db
+from nimbus.predict import predict
 
 MAX_POINTS = 600
 STALE_AFTER_S = 15 * 60
@@ -66,6 +72,7 @@ def create_app(
     burst: int = 30,
     cors_origins: tuple[str, ...] = ("*",),
     trust_proxy: bool = False,
+    dashboard: str | Path | None = None,
     clock=time.time,
 ) -> FastAPI:
     app = FastAPI(title="Nimbus Insights API", version=__version__, docs_url="/docs", redoc_url=None)
@@ -190,6 +197,34 @@ def create_app(
             ).fetchall()
         return {"fetched_at": fetched, "source": "open-meteo", "hours": [dict(r) for r in rows]}
 
+    def public_at(c: sqlite3.Connection, ts: int) -> dict | None:
+        """The latest public forecast at `ts`, on a straight line between its two nearest hours."""
+        q = (
+            "SELECT valid_ts, temperature, surface_pressure FROM forecasts "
+            "WHERE fetched_at = (SELECT MAX(fetched_at) FROM forecasts) AND "
+        )
+        before = c.execute(q + "valid_ts <= ? ORDER BY valid_ts DESC LIMIT 1", (ts,)).fetchone()
+        after = c.execute(q + "valid_ts >= ? ORDER BY valid_ts LIMIT 1", (ts,)).fetchone()
+        if not before or not after or None in tuple(before) or None in tuple(after):
+            return None
+        span = after["valid_ts"] - before["valid_ts"]
+        part = (ts - before["valid_ts"]) / span if span else 0.0
+
+        def between(column):
+            return round(before[column] + part * (after[column] - before[column]), 2)
+
+        return {"temperature": between("temperature"), "pressure": between("surface_pressure")}
+
+    @app.get("/predict")
+    def predict_next_hours(station: str | None = Query(None, pattern=r"^[a-z0-9-]{3,32}$")):
+        with conn() as c:
+            st = pick_station(c, station)
+            ours = predict(c, st)
+            if ours is None:  # the model needs the last 24 h of readings
+                return {"station": st, "ready": False, "hours": []}
+            hours = [h | {"public": public_at(c, h["valid_ts"])} for h in ours.pop("hours")]
+        return {"station": st, "ready": True, **ours, "hours": hours}
+
     @app.get("/health")
     def health():
         t = int(clock())
@@ -213,6 +248,10 @@ def create_app(
             "forecast_age_s": None if fetched is None else t - fetched,
         }
 
+    if dashboard and Path(dashboard).is_dir():
+        # Windows can map .js to text/plain in its registry, and browsers then refuse the module
+        mimetypes.add_type("text/javascript", ".js")
+        app.mount("/", StaticFiles(directory=dashboard, html=True), name="dashboard")  # last: routes win
     return app
 
 
@@ -223,6 +262,7 @@ def _from_env() -> FastAPI:
         rate_per_min=float(os.environ.get("NIMBUS_RATE_PER_MIN", "120")),
         cors_origins=origins,
         trust_proxy=os.environ.get("NIMBUS_TRUST_PROXY", "0") == "1",
+        dashboard=os.environ.get("NIMBUS_DASHBOARD", "dashboard"),
     )
 
 

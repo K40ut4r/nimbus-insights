@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -130,3 +131,18 @@ def test_rate_limiter_refills_over_time():
     assert rl.allow("b")[0]  # other clients are unaffected
     t[0] += 1.0  # one token per second at 60/min
     assert rl.allow("a")[0] and not rl.allow("a")[0]
+
+
+def test_dashboard_is_served_next_to_the_api(tmp_path):
+    folder = Path(__file__).parent.parent / "dashboard"
+    client = TestClient(create_app(tmp_path / "none.db", dashboard=folder))
+    page = client.get("/")
+    assert page.status_code == 200 and "Nimbus" in page.text
+    assert client.get("/app.js").headers["content-type"].startswith("text/javascript")
+    assert client.get("/health").status_code == 503  # still the API, not a file
+    assert client.get("/../pyproject.toml").status_code == 404
+
+
+def test_api_works_without_the_dashboard(tmp_path):
+    client = TestClient(create_app(tmp_path / "none.db", dashboard=tmp_path / "missing"))
+    assert client.get("/").status_code == 404
