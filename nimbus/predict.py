@@ -60,8 +60,11 @@ def predict(conn: sqlite3.Connection, station: str) -> dict | None:
     """Temperature and pressure 1, 2 and 3 h after the newest reading, or None without enough history."""
     ts = conn.execute("SELECT MAX(ts) FROM readings WHERE station = ?", (station,)).fetchone()[0]
     values = past_values(conn, station, ts) if ts is not None else None
-    if values is None:
-        return None
+    return None if values is None else forecast_from(ts, values)
+
+
+def forecast_from(ts: int, values: dict[str, dict[int, float]]) -> dict:
+    """The forecast made at `ts` from the measurements of the last 24 h (see `features`)."""
     model = load_model()
     x = features(ts, values)
     hours: dict[int, dict] = {}

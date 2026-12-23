@@ -15,6 +15,8 @@ The Nimbus station ([nimbus-station](https://github.com/Aya04LA/nimbus-station),
 
 > EFM project, IoT module: Project 15, *Station météo locale et prévision à court terme*.
 
+**[▶ Open the demo](https://k40ut4r.github.io/nimbus-insights/)**: a real week in Casablanca, replayed hour by hour, with our forecast, the public one, and what happened.
+
 ## The question this project answers
 > *Can a small homemade station on a roof, plus a little machine learning, forecast the next 3 hours **better than a free national weather API** for that exact spot?*
 
@@ -150,7 +152,19 @@ python -m ml.station_model --lat 33.5731 --lon -7.5898    # writes nimbus/models
 NIMBUS_DB=nimbus.db uvicorn nimbus.api:app --port 8000    # dashboard on http://localhost:8000
 ```
 
-Still to come: a model report card, station health, and a public demo on GitHub Pages with a replay mode, so it works even when the Pi is off.
+Still to come: a model report card and station health.
+
+### ▶ The public demo
+The [demo](https://k40ut4r.github.io/nimbus-insights/) is the same page on GitHub Pages, so it works when the Pi is off. It replays 8 to 15 December 2026: our model's forecast, Open-Meteo's, and what happened next.
+
+- **It's real weather, but not our station:** ERA5 data for Casablanca, labelled as such on the page. A recording of the station will replace it.
+- **The week isn't picked for its scores:** it's the last one in the downloaded history. The model was trained on 2022–2025 only.
+- **Result on that week**, mean absolute error at +3 h: temperature 0.75 °C for our model against 1.12 °C for Open-Meteo; pressure 0.39 hPa against 0.24 hPa, so there the public forecast wins.
+
+```bash
+python -m nimbus.replay --lat 33.5731 --lon -7.5898 --place Casablanca    # writes dashboard/replay.json
+```
+On the Pi, the same replay is at `/?replay`.
 
 ## Status
 | | |
@@ -166,9 +180,11 @@ Still to come: a model report card, station health, and a public demo on GitHub 
 | ✅ | Rain classifier scored against the Zambretti rule on 2026 |
 | ✅ | `edge_model.h` export for the ESP32, checked against a C compiler in CI |
 | ✅ | Dashboard v1: conditions now, our 3 h forecast vs Open-Meteo, 24 h and 7-day charts |
-| ✅ | 166 Python tests and 15 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
+| ✅ | 173 Python tests and 18 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
 | 🔜 | Bias correction and models on real station data + report card |
-| 🔜 | Dashboard v2 (report card, station health) + GitHub Pages replay + Cloudflare Tunnel live view |
+| ✅ | Public demo: a real week replayed on GitHub Pages |
+| 🔜 | Live view through a Cloudflare Tunnel (configured, not tried yet) |
+| 🔜 | Dashboard v2 (report card, station health) |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
 
 ## The gateway (Raspberry Pi)
@@ -218,12 +234,13 @@ docker compose up -d                              # broker, ingest, forecast, AP
 ./gateway/mosquitto/add-user.sh sim-1             # optional: a fake station for testing
 python -m nimbus.simulator --mqtt localhost --user sim-1 --password "..." --interval 5
 # Keep --speed at 1 here: faster, its clock runs ahead and ingest rejects readings from the future
+docker compose --profile public up -d             # optional: public read-only link, see docker-compose.yml
 ```
 
 ## Repo map
 ```
 contract/   shared interface with nimbus-station
-nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · predict · api
+nimbus/     contract · simulator · preview · db · ingest · openmeteo · history · predict · replay · api
 dashboard/  the web page: HTML, CSS, JavaScript modules
 ml/         forecast baselines, rain classifier and their results
 gateway/    Mosquitto config, ACL, user script

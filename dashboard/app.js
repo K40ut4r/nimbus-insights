@@ -1,14 +1,19 @@
 import { LineChart } from "./chart.js";
 import { HOUR, hourly, nextSeries, pressureTrend, timeTicks, trendArrow, wetPeriods } from "./data.js";
 import { ago, duration, texts } from "./i18n.js";
+import { isReplay, viewAt, weekErrors } from "./replay.js";
 import { animated } from "./spring.js";
 
 const REFRESH_MS = 60_000;
+const STEP_MS = 900; // one recorded hour, when replaying
+const replaying = isReplay(location);
 const $ = (id) => document.getElementById(id);
 
 const state = { lang: firstLanguage(), quantity: "temperature", hours: 24, data: null, lost: false, empty: false };
 let t = texts[state.lang];
 let request = 0;
+let recording = null;
+let playing = 0;
 
 function firstLanguage() {
   try {
@@ -30,6 +35,7 @@ const locale = () => (state.lang === "en" ? "en-GB" : "fr-FR");
 const time = (ts) =>
   new Date(ts * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false });
 const day = (ts) => new Date(ts * 1000).toLocaleDateString(locale(), { weekday: "short", day: "numeric" });
+const moment = (ts) => `${day(ts)} ${time(ts)}`;
 const units = { temperature: "°C", pressure: "hPa", humidity: "%" };
 const withUnit = (quantity) => (v) => `${number(v, 1)} ${units[quantity]}`;
 
@@ -42,6 +48,7 @@ async function get(path, optional = false) {
 }
 
 async function refresh() {
+  if (replaying) return loadReplay();
   const mine = ++request; // a slow, older answer must not replace a newer one
   try {
     const now = await get("now");
@@ -63,6 +70,18 @@ async function refresh() {
   render();
 }
 
+async function loadReplay() {
+  try {
+    recording ??= await get("replay.json");
+    $("moment").max = recording.predictions.length - 1;
+    state.lost = false;
+    state.data = viewAt(recording, Number($("moment").value), state.hours);
+  } catch {
+    state.lost = true;
+  }
+  render();
+}
+
 // ---------------------------------------------------------------- page
 const charts = { t: new LineChart($("chart-t")), h: new LineChart($("chart-h")), p: new LineChart($("chart-p")) };
 const nextChart = new LineChart($("next-chart"));
@@ -78,9 +97,12 @@ function render() {
   $("lang").setAttribute("aria-label", t.other);
   $("lang").lang = state.lang === "fr" ? "en" : "fr";
 
+  text("past-title", replaying ? t.replayPast : t.past); // ERA5 is not a measurement
+  text("measured-name", replaying ? t.replayMeasured : t.measured);
+
   const d = state.data;
   // The data ages between two refreshes, and while the connection is lost
-  const age = d ? d.now.age_s + (Date.now() / 1000 - d.at) : 0;
+  const age = d && !d.replay ? d.now.age_s + (Date.now() / 1000 - d.at) : 0; // a recording has no age
   const stale = d && age > 15 * 60;
   const banner = state.lost ? t.lost : state.empty ? t.empty : stale ? t.staleBanner(ago(age, state.lang)) : "";
   text("banner", banner);
@@ -93,23 +115,36 @@ function render() {
 
   const offline = d.now.status?.status === "offline";
   text("station", d.now.station);
-  $("simulated").hidden = !d.now.station.startsWith("sim-");
+  $("simulated").hidden = !d.replay && !d.now.station.startsWith("sim-");
+  text("simulated", d.replay ? t.replay : t.simulated);
+  text("now-title", d.replay ? moment(d.prediction.made_at) : t.now);
   const status = state.lost ? "unknown" : offline ? "offline" : stale ? "stale" : "online";
-  text("status", t[status]);
+  text("status", d.replay && !state.lost ? "" : t[status]);
   $("status").dataset.state = status;
 
   const r = d.now.reading;
   text("temperature", `${number(r.t, 1)}°`);
-  text("rain", r.rain_wet ? t.raining : t.dry);
+  const [wet, dry] = d.replay ? [t.rainFell, t.replayNoRain] : [t.raining, t.dry];
+  text("rain", r.rain_wet ? wet : dry);
   text("humidity", `${number(r.h, 0)} %`);
   text("pressure", `${number(r.p, 1)} hPa`);
   const trend = pressureTrend(d.recent.points);
   text("trend", trend == null ? "–" : `${trendArrow(trend)} ${signed(trend)} hPa`);
-  text("light", `${number(r.light * 100, 0)} %`);
-  text("updated", t.updated(ago(age, state.lang)));
+  $("light-fact").hidden = r.light == null;
+  text("light", r.light == null ? "–" : `${number(r.light * 100, 0)} %`);
+  text("updated", d.replay ? "" : t.updated(ago(age, state.lang)));
+  if (d.replay) renderPlayer(d);
 
   renderNext(d, stale);
   renderPast(d);
+}
+
+function renderPlayer(d) {
+  $("replay").hidden = false;
+  text("play", playing ? t.pause : t.play);
+  text("moment-text", moment(d.prediction.made_at));
+  $("moment").setAttribute("aria-label", t.moment);
+  $("moment").setAttribute("aria-valuetext", moment(d.prediction.made_at));
 }
 
 function renderNext(d, stale) {
@@ -125,9 +160,18 @@ function renderNext(d, stale) {
   const to = d.prediction.made_at + 3 * HOUR;
   const series = [
     { name: "Open-Meteo", kind: "public", points: lines.public },
-    { name: t.measured, kind: "measured", points: lines.measured },
+    { name: d.replay ? t.replayMeasured : t.measured, kind: "measured", points: lines.measured },
     { name: t.ours, kind: "ours", points: lines.ours, dots: true, skipFirstDot: true },
   ];
+  if (d.replay) {
+    const happened = d.prediction.hours.map((h) => ({ x: h.valid_ts, y: h.actual[q] }));
+    series.unshift({ name: t.actual, kind: "actual", points: [lines.measured.at(-1), ...happened] });
+    const error = weekErrors(recording, q, 3);
+    const show = (v) => `${number(v, 2)} ${units[q]}`;
+    text("week-errors", t.weekErrors(show(error.ours), show(error.public)));
+  }
+  $("week-errors").hidden = $("actual-legend").hidden = !d.replay;
+  text("model-note", d.replay ? t.replayModelNote : t.modelNote);
   nextChart.set({
     series, from, to, now: d.prediction.made_at,
     ticks: timeTicks(from, to, 2), tickLabel: time, title: time,
@@ -160,6 +204,7 @@ function renderNext(d, stale) {
         title,
         line("big", "ours", t.ours, withUnit(q)(h[q])),
         line("", "public", "Open-Meteo", h.public ? withUnit(q)(h.public[q]) : t.unavailable),
+        ...(h.actual ? [line("", "actual", t.actual, withUnit(q)(h.actual[q]))] : []),
       );
       return cell;
     }),
@@ -193,7 +238,8 @@ function renderPast(d) {
   draw("h", "humidity", { minSpan: 20, limits: [0, 100] });
   draw("p", "pressure", { minSpan: 4 });
   const total = wet.reduce((s, [a, b]) => s + b - a, 0);
-  text("wet-note", total ? t.wet(duration(total)) : t.noWet);
+  const [some, none] = d.replay ? [t.replayWet, t.replayNoWet] : [t.wet, t.noWet];
+  text("wet-note", total ? some(duration(total)) : none);
   if (document.querySelector("details").open) renderTable(points, week);
 }
 
@@ -253,6 +299,31 @@ $("lang").addEventListener("click", () => {
   render();
 });
 document.querySelector("details").addEventListener("toggle", () => state.data && renderPast(state.data));
+
+// ---------------------------------------------------------------- replay
+function stopPlaying() {
+  clearInterval(playing);
+  playing = 0;
+}
+
+$("moment").addEventListener("input", () => {
+  stopPlaying();
+  loadReplay();
+});
+$("play").addEventListener("click", () => {
+  const slider = $("moment");
+  if (playing) {
+    stopPlaying();
+  } else {
+    if (slider.value === slider.max) slider.value = 0;
+    playing = setInterval(() => {
+      slider.value = Number(slider.value) + 1;
+      if (slider.value === slider.max) stopPlaying();
+      loadReplay();
+    }, STEP_MS);
+  }
+  loadReplay();
+});
 
 // Ask only while someone is looking
 setInterval(() => document.hidden || refresh(), REFRESH_MS);

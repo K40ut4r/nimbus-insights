@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as data from "../../dashboard/data.js";
 import { ago, duration, texts } from "../../dashboard/i18n.js";
+import { isReplay, viewAt, weekErrors } from "../../dashboard/replay.js";
 import { animated, Spring } from "../../dashboard/spring.js";
 
 const { HOUR } = data;
@@ -110,4 +111,38 @@ test("durations and ages", () => {
   assert.deepEqual([1200, 3600, 5700].map(duration), ["20 min", "1 h", "1 h 35"]);
   assert.match(ago(120, "en"), /2 min/);
   assert.match(ago(3 * HOUR, "fr"), /3\s*h/);
+});
+
+const recorded = () => ({
+  place: "Here",
+  hours: Array.from({ length: 12 }, (_, i) => ({
+    ts: T0 + i * HOUR, t: i, h: 50, p: 1000 + i, rain_mm: i === 5 ? 0.4 : 0,
+    public: { temperature: i + 2, pressure: 1000 + i },
+  })),
+  predictions: [7, 8].map((i) => ({
+    made_at: T0 + i * HOUR,
+    hours: [1, 2, 3].map((h) => ({
+      horizon_h: h, valid_ts: T0 + (i + h) * HOUR, temperature: i + h + 0.5, pressure: 1001 + i + h,
+    })),
+  })),
+});
+
+test("replay is for GitHub Pages or ?replay", () => {
+  const at = (hostname, search = "") => isReplay({ hostname, search });
+  assert.deepEqual([at("k40ut4r.github.io"), at("localhost", "?replay"), at("localhost")], [true, true, false]);
+});
+
+test("replay shows the past, and what happened next only as such", () => {
+  const v = viewAt(recorded(), 0, 24);
+  assert.equal(v.history.points.at(-1).ts, v.prediction.made_at);
+  assert.equal(v.recent.points.length, 7);
+  assert.equal(v.now.reading.t, 7);
+  assert.ok(v.history.points[5].rain_wet && !v.now.reading.rain_wet);
+  assert.deepEqual(v.prediction.hours[2].actual, { temperature: 10, pressure: 1010 });
+  assert.equal(v.forecast.hours.length, 4);
+});
+
+test("errors over the replayed week", () => {
+  assert.deepEqual(weekErrors(recorded(), "temperature", 3), { ours: 0.5, public: 2 });
+  assert.deepEqual(weekErrors(recorded(), "pressure", 3), { ours: 1, public: 0 });
 });

@@ -23,15 +23,25 @@
 <main>
   <p id="banner" class="banner" role="alert" hidden></p>
 
+  <section id="replay" class="card replay" aria-labelledby="replay-title" hidden>
+    <h2 id="replay-title" data-i18n="replayTitle"></h2>
+    <p class="muted small" data-i18n="replayNote"></p>
+    <div class="player">
+      <button id="play" type="button" class="button"></button>
+      <input id="moment" type="range" min="0" value="0" step="1">
+      <output id="moment-text" for="moment"></output>
+    </div>
+  </section>
+
   <section class="hero" aria-labelledby="now-title">
-    <h2 id="now-title" class="muted" data-i18n="now"></h2>
+    <h2 id="now-title" class="muted"></h2>
     <p id="temperature" class="display">–</p>
     <p id="rain" class="condition"></p>
     <dl class="facts">
       <div><dt data-i18n="humidity"></dt><dd id="humidity">–</dd></div>
       <div><dt data-i18n="pressure"></dt><dd id="pressure">–</dd></div>
       <div><dt data-i18n="trend"></dt><dd id="trend">–</dd></div>
-      <div><dt data-i18n="light"></dt><dd id="light">–</dd></div>
+      <div id="light-fact"><dt data-i18n="light"></dt><dd id="light">–</dd></div>
     </dl>
     <p id="updated" class="muted small"></p>
   </section>
@@ -49,19 +59,21 @@
     <p id="next-message" class="muted" hidden></p>
     <div id="next-body">
       <ul class="legend">
-        <li><i class="key measured"></i><span data-i18n="measured"></span></li>
+        <li><i class="key measured"></i><span id="measured-name"></span></li>
         <li><i class="key ours"></i><span data-i18n="ours"></span></li>
         <li><i class="key public"></i>Open-Meteo</li>
+        <li id="actual-legend" hidden><i class="key actual"></i><span data-i18n="actual"></span></li>
       </ul>
       <div id="next-chart" class="chart tall"></div>
       <div id="next-hours" class="hours"></div>
-      <p class="muted small" data-i18n="modelNote"></p>
+      <p id="week-errors" class="small" hidden></p>
+      <p id="model-note" class="muted small"></p>
     </div>
   </section>
 
   <section class="card" aria-labelledby="past-title">
     <div class="card-head">
-      <h2 id="past-title" data-i18n="past"></h2>
+      <h2 id="past-title"></h2>
       <fieldset class="segmented" id="range">
         <legend class="sr-only" data-i18n="range"></legend>
         <span class="thumb" aria-hidden="true"></span>

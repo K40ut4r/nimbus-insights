@@ -47,6 +47,16 @@ services:
     volumes: [nimbus-data:/data]
     depends_on: [ingest]
 
+  # Optional public address, without opening a port:  docker compose --profile public up -d
+  # Then:  docker compose logs tunnel   shows the https://....trycloudflare.com link (new at each start).
+  # Set NIMBUS_TRUST_PROXY=1 in .env first, or all visitors share one rate limit.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [public]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://api:8000
+    depends_on: [api]
+
 volumes:
   mosquitto-data:
   nimbus-data:
