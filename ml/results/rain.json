@@ -1,0 +1,246 @@
+{
+  "question": "at least 0.1 mm in one of the next 3 hours",
+  "truth": "ERA5 reanalysis at the station's coordinates, not the station's rain plate",
+  "latitude": 33.5731,
+  "longitude": -7.5898,
+  "altitude_m": 44.0,
+  "train_start": "2022-01-01",
+  "validation_start": "2025-01-01",
+  "test_start": "2026-01-01",
+  "test_end_exclusive": "2026-12-16",
+  "train_hours": 35037,
+  "test_hours": 8349,
+  "test_rain_share": 0.13271050425200623,
+  "thresholds": {
+    "edge": 0.15,
+    "edge_forest": 0.18,
+    "server": 0.21,
+    "server_forest": 0.24
+  },
+  "edge_model": {
+    "features": [
+      "tend3h",
+      "rh",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "mean": [
+      -0.0007312269886115641,
+      72.10748637155008,
+      2.1657648916857294e-05,
+      -8.082744613055054e-05
+    ],
+    "scale": [
+      1.033124156300917,
+      18.48724611368355,
+      0.7071306556780654,
+      0.7070829009374425
+    ],
+    "coef": [
+      -0.009693459495172667,
+      1.3191524966775665,
+      -0.6386998641661352,
+      -0.9309688565608608
+    ],
+    "intercept": -2.369212025264617,
+    "threshold": 0.15
+  },
+  "models": {
+    "already_raining": {
+      "precision": 0.8721351025331725,
+      "recall": 0.6525270758122743,
+      "f1": 0.7465152297367063,
+      "false_alarm_rate": 0.014638862035630439,
+      "confusion": {
+        "hits": 723,
+        "false_alarms": 106,
+        "misses": 385,
+        "correct_dry": 7135
+      },
+      "dry_now": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0,
+        "confusion": {
+          "hits": 0,
+          "false_alarms": 0,
+          "misses": 385,
+          "correct_dry": 7135
+        }
+      }
+    },
+    "zambretti": {
+      "precision": 0.25696594427244585,
+      "recall": 0.07490974729241877,
+      "f1": 0.11600279524807827,
+      "false_alarm_rate": 0.03314459328821986,
+      "confusion": {
+        "hits": 83,
+        "false_alarms": 240,
+        "misses": 1025,
+        "correct_dry": 7001
+      },
+      "dry_now": {
+        "precision": 0.09923664122137404,
+        "recall": 0.06753246753246753,
+        "f1": 0.080370942812983,
+        "false_alarm_rate": 0.03307638402242467,
+        "confusion": {
+          "hits": 26,
+          "false_alarms": 236,
+          "misses": 359,
+          "correct_dry": 6899
+        }
+      }
+    },
+    "edge": {
+      "precision": 0.276036866359447,
+      "recall": 0.5406137184115524,
+      "f1": 0.36546674801708356,
+      "false_alarm_rate": 0.21695898356580584,
+      "confusion": {
+        "hits": 599,
+        "false_alarms": 1571,
+        "misses": 509,
+        "correct_dry": 5670
+      },
+      "dry_now": {
+        "precision": 0.10961313012895663,
+        "recall": 0.4857142857142857,
+        "f1": 0.17886178861788618,
+        "false_alarm_rate": 0.21289418360196216,
+        "confusion": {
+          "hits": 187,
+          "false_alarms": 1519,
+          "misses": 198,
+          "correct_dry": 5616
+        }
+      },
+      "pr_auc": 0.3435090832683846,
+      "f1_gain_vs_zambretti_95": [
+        0.16944845025138452,
+        0.32338129861034626
+      ]
+    },
+    "edge_forest": {
+      "precision": 0.3745980707395498,
+      "recall": 0.42057761732851984,
+      "f1": 0.39625850340136054,
+      "false_alarm_rate": 0.10744372324264605,
+      "confusion": {
+        "hits": 466,
+        "false_alarms": 778,
+        "misses": 642,
+        "correct_dry": 6463
+      },
+      "dry_now": {
+        "precision": 0.14485981308411214,
+        "recall": 0.3220779220779221,
+        "f1": 0.1998388396454472,
+        "false_alarm_rate": 0.10259285213735109,
+        "confusion": {
+          "hits": 124,
+          "false_alarms": 732,
+          "misses": 261,
+          "correct_dry": 6403
+        }
+      },
+      "pr_auc": 0.373983627674605,
+      "f1_gain_vs_zambretti_95": [
+        0.20450739632666395,
+        0.34802120210905285
+      ]
+    },
+    "server": {
+      "precision": 0.7145343777197564,
+      "recall": 0.7409747292418772,
+      "f1": 0.7275143996455472,
+      "false_alarm_rate": 0.045297610827233804,
+      "confusion": {
+        "hits": 821,
+        "false_alarms": 328,
+        "misses": 287,
+        "correct_dry": 6913
+      },
+      "dry_now": {
+        "precision": 0.3275862068965517,
+        "recall": 0.2961038961038961,
+        "f1": 0.31105047748976805,
+        "false_alarm_rate": 0.032796075683251574,
+        "confusion": {
+          "hits": 114,
+          "false_alarms": 234,
+          "misses": 271,
+          "correct_dry": 6901
+        }
+      },
+      "pr_auc": 0.801229006965477,
+      "f1_gain_vs_zambretti_95": [
+        0.5333364066145666,
+        0.6791576384251314
+      ]
+    },
+    "server_forest": {
+      "precision": 0.7819253438113949,
+      "recall": 0.7184115523465704,
+      "f1": 0.748824082784572,
+      "false_alarm_rate": 0.03065874879160337,
+      "confusion": {
+        "hits": 796,
+        "false_alarms": 222,
+        "misses": 312,
+        "correct_dry": 7019
+      },
+      "dry_now": {
+        "precision": 0.3862433862433862,
+        "recall": 0.18961038961038962,
+        "f1": 0.25435540069686413,
+        "false_alarm_rate": 0.016257883672039244,
+        "confusion": {
+          "hits": 73,
+          "false_alarms": 116,
+          "misses": 312,
+          "correct_dry": 7019
+        }
+      },
+      "pr_auc": 0.8085854906052256,
+      "f1_gain_vs_zambretti_95": [
+        0.5609829974546949,
+        0.695648699188017
+      ]
+    },
+    "public_forecast": {
+      "precision": 0.820855614973262,
+      "recall": 0.5541516245487365,
+      "f1": 0.6616379310344828,
+      "false_alarm_rate": 0.018505731252589423,
+      "confusion": {
+        "hits": 614,
+        "false_alarms": 134,
+        "misses": 494,
+        "correct_dry": 7107
+      },
+      "dry_now": {
+        "precision": 0.5503875968992248,
+        "recall": 0.36883116883116884,
+        "f1": 0.4416796267496112,
+        "false_alarm_rate": 0.016257883672039244,
+        "confusion": {
+          "hits": 142,
+          "false_alarms": 116,
+          "misses": 243,
+          "correct_dry": 7019
+        }
+      }
+    }
+  },
+  "edge_inputs_f1_on_validation": {
+    "edge inputs": 0.4218077474892396,
+    "without tendency": 0.41897685052872247,
+    "without humidity": 0.2950250674893945,
+    "with pressure level": 0.48552493896058596,
+    "with temperature": 0.46725555893999393,
+    "with pressure level and temperature": 0.5766174801362088
+  }
+}
