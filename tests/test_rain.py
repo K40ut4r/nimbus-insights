@@ -9,6 +9,7 @@ from ml.baselines import to_series
 from ml.rain import (
     average_precision,
     best_threshold,
+    compare_inputs,
     edge_features,
     evaluate,
     f1_gain_interval,
@@ -179,6 +180,15 @@ def test_test_period_does_not_influence_the_model(pairs, result):
     changed = [(a, f) if a.ts < midnight(TEST) else (Row(a.ts, 30.0, 10.0, 990.0, 1.0), f) for a, f in pairs]
     again = evaluate(to_series(changed), START, VAL, TEST, END, 44)
     assert again["edge_model"] == result["edge_model"]
+
+
+def test_compare_inputs_ignores_the_test_period(pairs):
+    def run(p):
+        return compare_inputs(to_series(p), START, date(2024, 2, 1), VAL, TEST)
+
+    result = run(pairs)
+    assert result["edge inputs"] > result["without humidity"] > 0
+    assert run([(a, f) for a, f in pairs if a.ts < midnight(TEST)]) == result
 
 
 def test_command_writes_the_report(tmp_path, pairs, capsys):

@@ -234,5 +234,13 @@
         }
       }
     }
+  },
+  "edge_inputs_f1_on_validation": {
+    "edge inputs": 0.4218077474892396,
+    "without tendency": 0.41897685052872247,
+    "without humidity": 0.2950250674893945,
+    "with pressure level": 0.48552493896058596,
+    "with temperature": 0.46725555893999393,
+    "with pressure level and temperature": 0.5766174801362088
   }
 }

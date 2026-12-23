@@ -243,6 +243,31 @@ def evaluate(
     }
 
 
+def compare_inputs(s: Series, train_start: date, threshold_start: date, score_start: date, end: date) -> dict:
+    """F1 of the edge model with inputs removed or added. Call it on years before the test year:
+    choosing inputs by their test score would spoil the test."""
+    x, rain = edge_features(s), rain_ahead(s.actual["precipitation"])
+    pressure, temperature = s.actual["pressure"], s.actual["temperature"]
+    sets = {
+        "edge inputs": x,
+        "without tendency": x[:, 1:],
+        "without humidity": x[:, [0, 2, 3]],
+        "with pressure level": np.column_stack([x, pressure]),
+        "with temperature": np.column_stack([x, temperature]),
+        "with pressure level and temperature": np.column_stack([x, pressure, temperature]),
+    }
+    usable = np.isfinite(rain) & np.isfinite(np.column_stack([x, pressure, temperature])).all(axis=1)
+    train = usable & period(s, train_start, threshold_start, WINDOW_H)
+    tune = usable & period(s, threshold_start, score_start, WINDOW_H)
+    score = usable & period(s, score_start, end, WINDOW_H)
+    result = {}
+    for name, columns in sets.items():
+        model = fit_logistic(columns[train], rain[train])
+        threshold = best_threshold(model.probability(columns[tune]), rain[tune] == 1)
+        result[name] = f1(model.probability(columns[score]) >= threshold, rain[score] == 1)
+    return result
+
+
 LABELS = {
     "already_raining": "Already raining",
     "zambretti": "Zambretti rule (baseline)",
@@ -285,6 +310,11 @@ def main(argv: list[str] | None = None) -> int:
         start = datetime.fromtimestamp(int(s.ts[0]), UTC).date()
         end = datetime.fromtimestamp(int(s.ts[-1]) + HOUR, UTC).date()
         result = evaluate(s, start, args.val_start, args.test_start, end, args.altitude)
+        # One period earlier: thresholds on the year before validation, scores on validation
+        tune_start = args.val_start - (args.test_start - args.val_start)
+        result["edge_inputs_f1_on_validation"] = compare_inputs(
+            s, start, tune_start, args.val_start, args.test_start
+        )
     except (FileNotFoundError, ValueError) as e:
         print(e, file=sys.stderr)
         return 1
@@ -309,6 +339,9 @@ def main(argv: list[str] | None = None) -> int:
     for name in report["thresholds"]:
         low, high = report["models"][name]["f1_gain_vs_zambretti_95"]
         print(f"{name}: F1 gain over Zambretti, 95 % interval {low:+.2f} to {high:+.2f}")
+    print("\nEdge model F1 on the validation period, by inputs:")
+    for name, value in report["edge_inputs_f1_on_validation"].items():
+        print(f"  {name}: {value:.2f}")
     return 0
 
 

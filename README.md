@@ -117,7 +117,7 @@ What this says, good and bad:
 - **Pressure tendency is not what helps here.** Removing it changes nothing on 2025; humidity does the work. A random forest on the same inputs gains little, so the inputs are the limit. Adding the *level* of pressure and the temperature, which the station already measures, lifts F1 on 2025 from 0.42 to 0.58. That's the next thing to try on the ESP32.
 
 ```bash
-python -m ml.rain --lat 33.5731 --lon -7.5898    # about 30 s, writes ml/results/rain.json
+python -m ml.rain --lat 33.5731 --lon -7.5898    # about 30 s, writes ml/results/rain.json (all the numbers above)
 ```
 
 ### 📊 Dashboard + public API (in progress)
@@ -138,7 +138,7 @@ python -m ml.rain --lat 33.5731 --lon -7.5898    # about 30 s, writes ml/results
 | ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
 | ✅ | Persistence and Ridge baselines for the 1–3 h forecast, scored on 2026 |
 | ✅ | Rain classifier scored against the Zambretti rule on 2026 |
-| ✅ | 127 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, rain models, broker ACL |
+| ✅ | 128 tests: contract, simulator, ingest rules, API, rate limiter, forecast cache, history, baselines, rain models, broker ACL |
 | 🔜 | Bias correction and models on real station data + report card; `edge_model.h` export |
 | 🔜 | Dashboard + GitHub Pages replay + Cloudflare Tunnel live view |
 | 🔜 | Load test (k6 or Locust), with real numbers in this README |
