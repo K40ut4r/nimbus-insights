@@ -174,15 +174,16 @@ On the Pi, the same replay is at `/?replay`.
 | ✅ | CI: lint, format, tests, contract drift check against nimbus-station |
 | ✅ | Pi gateway: Mosquitto (no anonymous access, per-station ACL) → ingest → SQLite |
 | ✅ | Open-Meteo fetcher, at most one call per 15 min, every fetch stored for scoring |
-| ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/predict`, `/stations`, `/health` |
+| ✅ | Read-only, rate-limited FastAPI: `/now`, `/history`, `/forecast`, `/predict`, `/alerts`, `/stations`, `/health` |
 | ✅ | Historical download for pre-training: hourly weather and archived forecasts since 2022 |
 | ✅ | Persistence and Ridge baselines for the 1–3 h forecast, scored on 2026 |
 | ✅ | Rain classifier scored against the Zambretti rule on 2026 |
 | ✅ | `edge_model.h` export for the ESP32, checked against a C compiler in CI |
 | ✅ | Dashboard v1: conditions now, our 3 h forecast vs Open-Meteo, 24 h and 7-day charts |
-| ✅ | 178 Python tests and 18 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
+| ✅ | 184 Python tests and 18 JavaScript tests: contract, simulator, ingest rules, API, dashboard, rate limiter, forecast cache, history, baselines, rain models, edge export, broker ACL |
 | 🔜 | Bias correction and models on real station data + report card |
 | ✅ | Laptop demo: the whole project in one command, without hardware or network |
+| ✅ | Linked demo: the station's real firmware on a virtual ESP32, feeding this backend and dashboard |
 | ✅ | Public demo: a real week replayed on GitHub Pages |
 | 🔜 | Live view through a Cloudflare Tunnel (configured, not tried yet) |
 | 🔜 | Dashboard v2 (report card, station health) |
@@ -213,6 +214,7 @@ flowchart LR
 | `GET /history?station=&hours=24` | readings averaged into at most 600 points (`hours` from 1 to 744) |
 | `GET /forecast?hours=24` | latest Open-Meteo forecast from now on |
 | `GET /predict?station=` | our temperature and pressure at +1, +2, +3 h, with Open-Meteo's for the same times (`ready: false` without 24 h of readings) |
+| `GET /alerts?station=&hours=24&limit=5` | the station's latest alerts, newest first: rain, rain predicted, sensor fault |
 | `GET /stations` | every station, reading count, last seen, status |
 | `GET /health` | DB reachable, data freshness per station, messages rejected in 24 h, forecast age |
 
@@ -226,7 +228,16 @@ python -m nimbus.demo     # opens the dashboard
 ```
 A simulated station feeds the real validation, database, API and dashboard, with a new reading every 10 seconds. Type a letter, then Enter: `w` pours water on the rain sensor, `x` sends an impossible reading that gets refused, `o` unplugs the station, `q` quits. The page follows within about 15 seconds. The data is labelled as simulated, and `/?replay` shows the real week next to Open-Meteo, offline too. With `--lan`, a phone on the same Wi-Fi can open the page.
 
-What it doesn't show: the ESP32 itself and MQTT.
+### With the virtual ESP32
+```bash
+git clone https://github.com/Aya04LA/nimbus-station    # once, next to this repository
+python -m nimbus.demo --board                          # both pages, side by side
+```
+The readings then come from the [virtual board](https://github.com/Aya04LA/nimbus-station/blob/main/firmware/README.md#virtual-board-the-firmware-without-the-hardware): the station's real firmware, running in a web page. Pour water on its rain sensor and the alert shows up on the dashboard. Every message goes through the same validation as on the Pi.
+
+- **The server follows the board's clock**, because the board always starts at 11:00 UTC and can skip an hour in seconds. The eight days before that are simulated.
+- **Only this demo accepts data over HTTP**, and only from pages on the same computer. The API on the Pi stays read-only.
+- **What it doesn't show:** MQTT itself (messages go over HTTP here), electrical problems and real sensors.
 
 ## Run it
 ```bash

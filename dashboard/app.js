@@ -53,14 +53,15 @@ async function refresh() {
   try {
     const now = await get("now");
     const station = `station=${encodeURIComponent(now.station)}`;
-    const [history, recent, prediction, forecast] = await Promise.all([
+    const [history, recent, prediction, forecast, alerts] = await Promise.all([
       get(`history?${station}&hours=${state.hours}`),
       get(`history?${station}&hours=6`), // same detail whatever the period shown
       get(`predict?${station}`),
       get("forecast?hours=6", true),
+      get(`alerts?${station}`),
     ]);
     if (mine !== request) return;
-    state.data = { now, history, recent, prediction, forecast, at: Date.now() / 1000 };
+    state.data = { now, history, recent, prediction, forecast, alerts: alerts.alerts, at: Date.now() / 1000 };
     state.lost = state.empty = false;
   } catch (error) {
     if (mine !== request) return;
@@ -135,8 +136,29 @@ function render() {
   text("updated", d.replay ? "" : t.updated(ago(age, state.lang)));
   if (d.replay) renderPlayer(d);
 
+  renderAlerts(d.alerts ?? []); // a replay has none
   renderNext(d, stale);
   renderPast(d);
+}
+
+function renderAlerts(alerts) {
+  $("alerts").hidden = !alerts.length;
+  const key = JSON.stringify([state.lang, alerts]);
+  if ($("alert-list").dataset.key === key) return; // unchanged: a screen reader must not repeat it
+  $("alert-list").dataset.key = key;
+  $("alert-list").replaceChildren(
+    ...alerts.map((a) => {
+      const item = document.createElement("li");
+      const what = document.createElement("span");
+      what.textContent = (t.alertTypes[a.type] ?? a.type) + (a.p == null ? "" : t.risk(number(a.p * 100, 0)));
+      const at = document.createElement("time");
+      at.className = "muted";
+      at.dateTime = new Date(a.ts * 1000).toISOString();
+      at.textContent = time(a.ts);
+      item.append(what, at);
+      return item;
+    }),
+  );
 }
 
 function renderPlayer(d) {
@@ -324,6 +346,17 @@ $("play").addEventListener("click", () => {
   }
   loadReplay();
 });
+
+// In the laptop demo, the virtual board says when it has sent something: no need to wait
+if (!replaying && "BroadcastChannel" in window) {
+  let due = 0;
+  new BroadcastChannel("nimbus").addEventListener("message", () => {
+    due ||= setTimeout(() => {
+      due = 0;
+      refresh();
+    }, 300);
+  });
+}
 
 // Ask only while someone is looking
 setInterval(() => document.hidden || refresh(), REFRESH_MS);
