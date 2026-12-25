@@ -99,6 +99,10 @@ main > * { min-width: 0; }
 .card { padding: 1rem 1.25rem 1.25rem; border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow); }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 
+.alerts { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.alerts li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; }
+.alerts time { flex: none; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+
 .segmented { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; padding: 0.125rem; border: 0; border-radius: 0.625rem; background: var(--control); }
 .segmented label { position: relative; cursor: pointer; touch-action: manipulation; }
 .segmented label span { display: block; padding: 0.375rem 0.875rem; text-align: center; font-size: 0.875rem; font-weight: 500; transition: transform 100ms ease-out, opacity 100ms ease-out; }

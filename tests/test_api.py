@@ -146,3 +146,22 @@ def test_dashboard_is_served_next_to_the_api(tmp_path):
 def test_api_works_without_the_dashboard(tmp_path):
     client = TestClient(create_app(tmp_path / "none.db", dashboard=tmp_path / "missing"))
     assert client.get("/").status_code == 404
+
+
+def test_alerts_newest_first(filled_db, tmp_path):
+    _, last = filled_db
+    path = tmp_path / "alerts.db"
+    conn = db.connect(path)
+    ing = Ingestor(conn)
+    reading = StationSimulator(seed=5, station="node1").take(1)[0] | {"ts": last}
+    ing.handle("nimbus/node1/telemetry", json.dumps(reading).encode(), last)
+    for ts, kind in [(last - 90_000, "rain_now"), (last - 60, "rain_forecast"), (last, "rain_now")]:
+        ing.handle(
+            "nimbus/node1/alert", json.dumps({"ts": ts, "type": kind, "source": "edge"}).encode(), last
+        )
+    conn.close()
+    api = TestClient(create_app(path, clock=lambda: last))
+    assert [a["type"] for a in api.get("/alerts").json()["alerts"]] == ["rain_now", "rain_forecast"]
+    assert len(api.get("/alerts?limit=1").json()["alerts"]) == 1
+    assert len(api.get("/alerts?hours=48").json()["alerts"]) == 3
+    assert api.get("/alerts?station=node9").status_code == 404

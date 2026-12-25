@@ -28,6 +28,9 @@ export const texts = {
     replayWet: (h) => `Pluie (${h} sur la période)`, replayNoWet: "Pluie (aucune sur la période)",
     replayModelNote: "Notre modèle a été entraîné sur les années 2022 à 2025 : il n'a jamais vu cette semaine.",
     weekErrors: (ours, said) => `Erreur moyenne à +3 h sur cette semaine : notre modèle ${ours}, Open-Meteo ${said}.`,
+    alerts: "Alertes des dernières 24 h",
+    alertTypes: { rain_now: "Il pleut sur la station", rain_forecast: "Pluie prévue par la station", sensor_fault: "Un capteur ne répond plus" },
+    risk: (p) => ` (risque : ${p} %)`,
     other: "English", unavailable: "indisponible",
   },
   en: {
@@ -59,6 +62,9 @@ export const texts = {
     replayWet: (h) => `Rain (${h} over the period)`, replayNoWet: "Rain (none over the period)",
     replayModelNote: "Our model was trained on the years 2022 to 2025: it has never seen this week.",
     weekErrors: (ours, said) => `Average error at +3 h over this week: our model ${ours}, Open-Meteo ${said}.`,
+    alerts: "Alerts, last 24 h",
+    alertTypes: { rain_now: "Raining at the station", rain_forecast: "Rain predicted by the station", sensor_fault: "A sensor stopped answering" },
+    risk: (p) => ` (risk: ${p}%)`,
     other: "Français", unavailable: "unavailable",
   },
 };

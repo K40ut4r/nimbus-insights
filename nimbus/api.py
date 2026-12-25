@@ -183,6 +183,22 @@ def create_app(
             "points": [dict(r) | {"rain_wet": bool(r["rain_wet"])} for r in rows],
         }
 
+    @app.get("/alerts")
+    def alerts(
+        station: str | None = Query(None, pattern=r"^[a-z0-9-]{3,32}$"),
+        hours: int = Query(24, ge=1, le=24 * 31),
+        limit: int = Query(5, ge=1, le=100),
+    ):
+        since = int(clock()) - hours * 3600
+        with conn() as c:
+            st = pick_station(c, station)
+            rows = c.execute(
+                "SELECT ts, type, p, source, detail FROM alerts WHERE station = ? AND ts >= ? "
+                "ORDER BY ts DESC, id DESC LIMIT ?",
+                (st, since, limit),
+            ).fetchall()
+        return {"station": st, "hours": hours, "alerts": [dict(r) for r in rows]}  # newest first
+
     @app.get("/forecast")
     def forecast(hours: int = Query(24, ge=1, le=48)):
         t = int(clock())
@@ -249,10 +265,14 @@ def create_app(
         }
 
     if dashboard and Path(dashboard).is_dir():
-        # Windows can map .js to text/plain in its registry, and browsers then refuse the module
-        mimetypes.add_type("text/javascript", ".js")
-        app.mount("/", StaticFiles(directory=dashboard, html=True), name="dashboard")  # last: routes win
+        mount_page(app, "/", dashboard)  # last: routes win
     return app
+
+
+def mount_page(app: FastAPI, at: str, folder: str | Path) -> None:
+    # Windows can map .js to text/plain in its registry, and browsers then refuse the module
+    mimetypes.add_type("text/javascript", ".js")
+    app.mount(at, StaticFiles(directory=folder, html=True))
 
 
 def _from_env() -> FastAPI:
